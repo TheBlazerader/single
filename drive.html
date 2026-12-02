@@ -586,6 +586,169 @@
     render();
   }
 
+  // ===== jsDelivr (GitHub) -> GitHack, injected into a game's page so requests made at runtime get switched too =====
+  // This function's source is copied into the page, so it must not use anything from the viewer.
+  function githackHooks(){
+    'use strict';
+    var GITHACK = 'https://raw.githack.com';
+    var DEFAULT_REF = 'main';   // used for @latest or no version; falls back to "master" on a 404
+    var GH_RE = /(?:https?:)?\/\/(?:[\w-]+\.)?jsdelivr\.net\/gh\/([\w.-]+)\/([\w.-]+)(?:@([\w.+~^-]+))?/gi;
+    function rewriteText(t){
+      if(typeof t !== 'string' || t.indexOf('jsdelivr') === -1) return t;
+      return t.replace(GH_RE, function(_m, user, repo, ver){
+        return GITHACK + '/' + user + '/' + repo + '/' + (ver && ver !== 'latest' ? ver : DEFAULT_REF);
+      });
+    }
+    function rw(v){
+      if(typeof v === 'string') return rewriteText(v);
+      if(v instanceof URL) return new URL(rewriteText(v.href));
+      return v;
+    }
+    var origFetch = window.fetch;
+    window.fetch = function(input, init){
+      try {
+        if(typeof input === 'string' || input instanceof URL) input = rw(input);
+        else if(input && input.url && rewriteText(input.url) !== input.url) input = new Request(rewriteText(input.url), input);
+      } catch(e){}
+      return origFetch.call(this, input, init);
+    };
+    var rp = Response.prototype, origText = rp.text;
+    rp.text = function(){ return origText.call(this).then(rewriteText); };
+    rp.json = function(){ return origText.call(this).then(function(t){ return JSON.parse(rewriteText(t)); }); };
+    var xp = XMLHttpRequest.prototype, origOpen = xp.open;
+    xp.open = function(){ var a = Array.prototype.slice.call(arguments); a[1] = rw(a[1]); return origOpen.apply(this, a); };
+    ['responseText', 'response'].forEach(function(name){
+      var d = Object.getOwnPropertyDescriptor(xp, name);
+      if(!d || !d.get) return;
+      Object.defineProperty(xp, name, { configurable: true, enumerable: d.enumerable, get: function(){
+        var v = d.get.call(this); return typeof v === 'string' ? rewriteText(v) : v;
+      }});
+    });
+    var origScriptSrc = Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype, 'src');
+    function patchSetter(proto, prop){
+      var d = Object.getOwnPropertyDescriptor(proto, prop);
+      if(!d || !d.set) return;
+      Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable, get: d.get,
+        set: function(v){ d.set.call(this, v == null ? v : rw(String(v))); } });
+    }
+    [[HTMLScriptElement,'src'],[HTMLScriptElement,'text'],[HTMLImageElement,'src'],[HTMLIFrameElement,'src'],
+     [HTMLLinkElement,'href'],[HTMLAnchorElement,'href'],[HTMLMediaElement,'src'],[HTMLSourceElement,'src'],
+     [HTMLEmbedElement,'src'],[HTMLObjectElement,'data'],[Element,'innerHTML']
+    ].forEach(function(p){ patchSetter(p[0].prototype, p[1]); });
+    var origSetAttr = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function(name, value){
+      if(typeof value === 'string' && /^(src|href|data|poster|srcset)$/i.test(name)) value = rewriteText(value);
+      return origSetAttr.call(this, name, value);
+    };
+    var origIAH = Element.prototype.insertAdjacentHTML;
+    Element.prototype.insertAdjacentHTML = function(pos, html){ return origIAH.call(this, pos, rw(html)); };
+    ['write', 'writeln'].forEach(function(n){
+      var o = Document.prototype[n];
+      Document.prototype[n] = function(){ return o.apply(this, Array.prototype.map.call(arguments, rw)); };
+    });
+    // Scripts added later from JavaScript: download, rewrite, then run the rewritten copy.
+    // (Skipped in a sandboxed frame with no origin, where blob: scripts can't load; the hooks above still apply.)
+    var CAN_BLOB = !(location.origin === 'null' && location.protocol === 'about:');
+    var GITHACK_HOST = /^https:\/\/raw(?:cdn)?\.githack\.com\//;
+    function needsLoader(el){
+      return CAN_BLOB && el instanceof HTMLScriptElement && !el.__ugsDone && el.type !== 'module' && GITHACK_HOST.test(el.src || '');
+    }
+    function fetchScriptText(url){
+      return origFetch(url).then(function(r){
+        if(r.ok) return origText.call(r);
+        var alt = url.replace(/^(https:\/\/raw(?:cdn)?\.githack\.com\/[^\/]+\/[^\/]+\/)main(?=\/|$)/, '$1master');
+        if(r.status === 404 && alt !== url) return origFetch(alt).then(function(r2){
+          if(!r2.ok) throw new Error('HTTP ' + r2.status);
+          return origText.call(r2);
+        });
+        throw new Error('HTTP ' + r.status);
+      });
+    }
+    function prepare(el){
+      el.__ugsDone = true;
+      var url = el.src;
+      return fetchScriptText(url).then(function(code){
+        var blob = new Blob([rewriteText(code) + '\n//# sourceURL=' + url], { type: 'text/javascript' });
+        origScriptSrc.set.call(el, URL.createObjectURL(blob));
+      }).catch(function(err){ console.warn('[githack] could not pre-process', url, err); });
+    }
+    function wrapInsert(proto, name){
+      var orig = proto[name];
+      if(!orig) return;
+      proto[name] = function(){
+        var args = arguments, self = this, pending = [];
+        for(var i = 0; i < args.length; i++) if(needsLoader(args[i])) pending.push(args[i]);
+        if(!pending.length) return orig.apply(self, args);
+        Promise.all(pending.map(prepare)).then(function(){ orig.apply(self, args); });
+        return args[0];
+      };
+    }
+    ['appendChild', 'insertBefore', 'replaceChild'].forEach(function(n){ wrapInsert(Node.prototype, n); });
+    ['append', 'prepend', 'before', 'after'].forEach(function(n){ wrapInsert(Element.prototype, n); });
+  }
+
+  var GH_JSD = /(?:https?:)?\/\/(?:[\w-]+\.)?jsdelivr\.net\/gh\/([\w.-]+)\/([\w.-]+)(?:@([\w.+~^-]+))?/gi;
+  function ghRewriteText(t){
+    return t.replace(GH_JSD, function(_m, user, repo, ver){
+      return "https://raw.githack.com/" + user + "/" + repo + "/" + (ver && ver !== "latest" ? ver : "main");
+    });
+  }
+  var GH_MIRROR_HOST = /^https:\/\/raw(?:cdn)?\.githack\.com\//;
+
+  async function githackScriptText(url){
+    var r = await fetch(url);
+    if(!r.ok){
+      var alt = url.replace(/^(https:\/\/raw(?:cdn)?\.githack\.com\/[^\/]+\/[^\/]+\/)main(?=\/|$)/, "$1master");
+      if(r.status === 404 && alt !== url) r = await fetch(alt);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+    }
+    if((+r.headers.get("content-length") || 0) > 8 * 1048576){ try { r.body.cancel(); } catch(e){} throw new Error("too large"); }
+    return await r.text();
+  }
+
+  function injectTop(html, tag){
+    var m = /<head(?=[\s>])[^>]*>/i.exec(html) || /<html(?=[\s>])[^>]*>/i.exec(html) || /^\s*<!doctype[^>]*>/i.exec(html);
+    if(m){ var i = m.index + m[0].length; return html.slice(0, i) + tag + html.slice(i); }
+    return tag + html;
+  }
+
+  // Switches jsDelivr GitHub links to GitHack in a page about to be opened. Files that don't mention jsdelivr
+  // at all (most of them, including huge ones) are returned as-is after one fast text search.
+  async function githackify(html){
+    if(html.indexOf("jsdelivr") === -1) return html;
+    html = ghRewriteText(html);
+    var bm = /<base\s[^>]*?href\s*=\s*["']([^"']+)["']/i.exec(html.slice(0, 200000));
+    var baseHref = bm && GH_MIRROR_HOST.test(bm[1]) ? bm[1] : null;
+    // External scripts on GitHack: fetch them, and if they contain jsdelivr GitHub links, run a rewritten inline copy.
+    var re = /(<script\b[^>]{0,400}?\bsrc\s*=\s*)(["'])([^"']*)\2([^>]{0,400}>)\s*<\/script>/gi, found = [], m;
+    while((m = re.exec(html))){
+      var u = m[3].trim(), attrs = m[1] + m[4];
+      if(/\b(?:defer|async)\b/i.test(attrs) || /type\s*=\s*["']?module/i.test(attrs)) continue;
+      try {
+        if(!/^(?:[a-z][a-z0-9+.\-]*:|\/\/)/i.test(u)){ if(!baseHref) continue; u = new URL(u, baseHref).href; }
+      } catch(e){ continue; }
+      if(GH_MIRROR_HOST.test(u)) found.push({ index: m.index, len: m[0].length, url: u });
+    }
+    var codes = await Promise.all(found.map(function(x){
+      return githackScriptText(x.url).then(function(code){
+        return code.indexOf("jsdelivr") === -1 ? null : ghRewriteText(code);
+      }).catch(function(err){ console.warn("[githack] could not pre-process", x.url, err); return null; });
+    }));
+    var out = "", last = 0;
+    found.forEach(function(x, i){
+      if(codes[i] === null) return;
+      out += html.slice(last, x.index) + "<script>" + codes[i].replace(/<\/script/gi, "<\\/script") + "\n//# sourceURL=" + x.url + "<\/script>";
+      last = x.index + x.len;
+    });
+    out += html.slice(last);
+    return injectTop(out, "<script>(" + githackHooks.toString() + ")();<\/script>");
+  }
+
+  async function getOpenHtml(f){
+    var html = await getGameHtml(f);
+    try { return await githackify(html); } catch(e){ console.warn("[githack] skipped", e); return html; }
+  }
+
   async function getGameHtml(f){
     if(state.savedIds[f.id]){
       try { var rec = await idb("html", "readonly", "get", f.id); if(rec && rec.html) return rec.html; } catch(e){}
@@ -700,7 +863,7 @@
     $("loading").classList.add("on");
     var replaced = false;
     try {
-      var html = await getGameHtml(f);
+      var html = await getOpenHtml(f);
       if($("replace").checked){
         // Nothing can be undone once the page is replaced, so refuse empty/broken files first.
         if(/^\s*(\]\]>)?\s*$/.test(html)) throw new Error("There was an error with the file \"" + f.name + "\". It loaded as empty, so it wasn't opened.");
@@ -765,7 +928,7 @@
     if(!w){ showError("The browser blocked the new tab. Allow pop-ups for this page and try again."); $("scroller").scrollTop = 0; return; }
     try { w.document.title = f.name.replace(/\.html?$/i, ""); w.document.body.textContent = "Loading…"; } catch(e){}
     try {
-      var html = await getGameHtml(f);
+      var html = await getOpenHtml(f);
       // Keep the tab on about:blank and run the game inside a full-screen frame, which handles pages that rewrite themselves.
       var wd = w.document;
       wd.body.textContent = "";
