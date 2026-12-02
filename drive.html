@@ -834,15 +834,22 @@
     });
   }
 
-  async function loadCurrent(){
+  async function loadCurrent(autoOpen){
     showError("");
     $("status").textContent = "Loading…";
     try {
-      state.entries = await listFolder(state.stack[state.stack.length-1].id);
+      var wanted = state.stack[state.stack.length-1].id;
+      state.entries = await listFolder(wanted);
       $("keybox").style.display = "none";
       renderCrumbs();
       render();
       if(state.source === "drive") loadDriveSizes(state.entries);
+      // Opened a folder whose only HTML file is index.html: open it straight away.
+      // (Only when walking into a folder, so the breadcrumbs still let you browse it.)
+      if(autoOpen && state.stack[state.stack.length-1].id === wanted){
+        var pages = state.entries.filter(function(e){ return !isFolder(e) && isHtml(e); });
+        if(pages.length === 1 && /^index\.html?$/i.test(pages[0].name)) openFile(pages[0]);
+      }
     } catch(e){
       $("keybox").style.display = "";
       state.entries = [];
@@ -855,7 +862,7 @@
   function enterFolder(f){
     state.stack.push({id:f.id, name:f.name});
     $("search").value = "";
-    loadCurrent();
+    loadCurrent(true);
   }
 
   async function openFile(f){
