@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drive Folder Viewer</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<style>
+  :root{
+    --bg:#eef1f4; --surface:#ffffff; --ink:#1b2430; --muted:#64707e; --line:#d5dbe2; --accent:#1f5fd6; --accent-ink:#fff; --danger:#b3261e;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14181d; --surface:#1d232a; --ink:#e6eaef; --muted:#93a0ae; --line:#2f3841; --accent:#6ea0ff; --accent-ink:#0b1220; --danger:#ff8a80; }
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+  button,input{font:inherit;color:inherit}
+  #list{max-width:760px;margin:0 auto;padding:40px 20px 80px}
+  h1{font-size:1.9rem;margin:0 0 4px;font-weight:600;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 24px;font-family:system-ui,sans-serif;font-size:.9rem}
+  .bar{display:flex;gap:8px;margin-bottom:16px;font-family:system-ui,sans-serif}
+  .bar input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+  .bar select{padding:10px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:inherit;font:inherit;max-width:42%}
+  .bar input:focus,.bar select:focus-visible,button:focus-visible,.item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .crumbs{font-family:system-ui,sans-serif;font-size:.9rem;margin-bottom:12px;color:var(--muted)}
+  .crumbs button{background:none;border:0;padding:0;color:var(--accent);cursor:pointer}
+  .items{display:grid;gap:8px}
+  .item{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;background:var(--surface);border:1px solid var(--line);border-radius:8px;cursor:pointer}
+  .item:hover{border-color:var(--accent)}
+  .item .ico{width:28px;height:34px;flex:none;border:1.5px solid var(--muted);border-radius:3px;display:grid;place-items:center;font:600 .6rem system-ui,sans-serif;color:var(--muted)}
+  .item.folder .ico{height:26px;border-radius:3px 8px 3px 3px}
+  .item .name{flex:1;min-width:0;overflow-wrap:anywhere}
+  .item .meta{color:var(--muted);font:.8rem system-ui,sans-serif}
+  .note{font:.9rem system-ui,sans-serif;color:var(--muted);margin-top:16px}
+  .err{font:.95rem system-ui,sans-serif;color:var(--danger);background:var(--surface);border:1px solid var(--danger);border-radius:8px;padding:12px 14px;margin-bottom:16px;white-space:pre-wrap}
+  .keybox{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:20px;font-family:system-ui,sans-serif;font-size:.9rem}
+  .keybox p{margin:0 0 10px}
+  .keybox .row{display:flex;gap:8px}
+  .keybox input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+  .btn{padding:9px 16px;border:0;border-radius:8px;background:var(--accent);color:var(--accent-ink);cursor:pointer;font-family:system-ui,sans-serif}
+  .opts{margin-top:12px;margin-bottom:16px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.85rem}
+
+  #list.wide{max-width:1100px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);flex:none}
+  .seg button{border:0;background:none;padding:0 14px;cursor:pointer;color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+  .items.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+  .items.grid .item{flex-direction:column;align-items:stretch;gap:0;padding:0;overflow:hidden}
+  .thumb{aspect-ratio:16/10;background:var(--bg);display:grid;place-items:center;overflow:hidden;position:relative;border-bottom:1px solid var(--line)}
+  .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .thumb .letter{font-size:2.2rem;font-weight:600;color:var(--muted);opacity:.6}
+  .thumb .ico{border-color:var(--muted)}
+  .items.grid .name{padding:10px 12px;font-size:.92rem;line-height:1.3}
+
+  .cell{position:relative}
+  .newtab{position:absolute;top:50%;right:10px;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;padding:0}
+  .newtab:hover{color:var(--accent);border-color:var(--accent)}
+  .newtab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .cell.has-tab .item{padding-right:56px}
+  .items.grid .cell{display:flex}
+  .items.grid .cell.has-tab .item{padding-right:0}
+  .items.grid .cell .item{height:100%}
+  .items.grid .cell .newtab{top:auto;bottom:6px;transform:none;right:8px}
+  .items.grid .cell .item .name{min-height:46px;display:flex;align-items:center}
+  .items.grid .cell.has-tab .item .name{padding-right:52px}
+
+  .sz{color:var(--muted);font:.8rem system-ui,sans-serif;white-space:nowrap}
+  .items.grid .sz{padding:0 12px 10px;margin-top:-4px}
+  [hidden]{display:none !important}
+  .sech{font-size:1.05rem;font-weight:600;margin:10px 0 10px}
+  .savetab{position:absolute;top:50%;right:52px;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);cursor:pointer;padding:0}
+  .savetab:hover{color:var(--accent);border-color:var(--accent)}
+  .savetab.on{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
+  .savetab.busy{opacity:.45;pointer-events:none}
+  .savetab svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .cell.has-tab.has-save .item{padding-right:98px}
+  .items.grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+  .items.grid .cell .savetab{top:auto;bottom:6px;transform:none;right:50px}
+  .items.grid .cell.has-tab.has-save .item{padding-right:0}
+  .items.grid .cell.has-tab.has-save .item .name{padding-right:94px}
+  #savedWrap{margin-bottom:22px}
+
+  .srcrow{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:6px 0 12px;font-family:system-ui,sans-serif}
+  .srcrow .seg button{padding:9px 16px}
+  .linkbtn{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;font-size:.85rem}
+  #scroller{position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+  #scroller.locked{overflow:hidden}
+    #viewer{overscroll-behavior:contain;position:fixed;inset:0;background:#fff;display:none}
+  #viewer.on{display:block}
+  #frame{width:100%;height:100%;border:0;background:#fff}
+  #close{position:fixed;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(0,0,0,.25);background:rgba(20,24,29,.85);color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:10;display:grid;place-items:center}
+  #close:hover{background:#000}
+  #loading{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.35);color:#fff;font-family:system-ui,sans-serif;z-index:20}
+  #loading.on{display:grid}
+</style>
+</head>
+<body>
+
+<div id="scroller">
+<main id="list">
+  <h1>Folder files</h1>
+  <div class="srcrow">
+    <div class="seg" role="group" aria-label="Source"><button id="srcDrive" aria-pressed="true">Google Drive</button><button id="srcGh" aria-pressed="false">GitHub</button></div>
+    <button class="linkbtn" id="cfgToggle" type="button">Source settings</button>
+  </div>
+  <p class="sub" id="status">Not loaded yet</p>
+  <label class="opts" style="margin:0 0 12px"><input type="checkbox" id="replace"> Replace this page with the game instead of embedding it (no close button; refresh the page to come back)</label>
+
+  <div class="keybox" id="keybox">
+    <div id="cfgDrive">
+      <p>Paste the address of your Cloudflare Worker. It only fetches the folder list and file text; everything you open still shows inside this page.</p>
+      <div class="row">
+        <input id="key" type="text" placeholder="https://fulldrive.meisjanky.workers.dev" autocomplete="off" spellcheck="false">
+        <button class="btn" id="save">Load folder</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="folder" type="text" placeholder="Folder ID or URL" spellcheck="false">
+      </div>
+    </div>
+    <div id="cfgGh" hidden>
+      <p>Paste a link to a public GitHub repo or to a folder inside it. A Worker is optional: it raises GitHub's hourly request limit.</p>
+      <div class="row">
+        <input id="repo" type="text" placeholder="https://github.com/owner/repo/tree/branch/folder" autocomplete="off" spellcheck="false">
+        <button class="btn" id="ghLoad">Load repo</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="ghWorker" type="text" placeholder="https://gitted.meisjanky.workers.dev" autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+  </div>
+
+  <div id="error"></div>
+  <div class="crumbs" id="crumbs"></div>
+  <div class="bar"><input id="search" type="search" placeholder="Search..." aria-label="Search files">
+    <select id="sort" aria-label="Sort files"><option value="">Default order</option><option value="desc">Size: big to small</option><option value="asc">Size: small to big</option></select>
+    <div class="seg" role="group" aria-label="Layout"><button id="vList" aria-pressed="true">List</button><button id="vGrid" aria-pressed="false">Grid</button></div>
+  </div>
+  <label class="opts"><input type="checkbox" id="storage"> Compatibility mode: let pages use storage and let the viewer fix page sizing (less isolated)</label>
+  <section id="savedWrap" hidden>
+    <h2 class="sech">Saved Pages</h2>
+    <div class="items" id="savedItems"></div>
+  </section>
+  <h2 class="sech" id="allHead" hidden>All files</h2>
+  <div class="items" id="items"></div>
+  <p class="note" id="note"></p>
+</main>
+</div>
+
+<div id="viewer">
+  <button id="close" aria-label="Close and return to the list" title="Close (Esc)">&times;</button>
+  <iframe id="frame" title="Opened file"></iframe>
+</div>
+<div id="loading">Opening&hellip;</div>
+
+<script>
+(function(){
+  var DEFAULT_WORKER = "https://fulldrive.meisjanky.workers.dev";
+  var DEFAULT_GH_WORKER = "https://gitted.meisjanky.workers.dev";
+  var DEFAULT_REPO = "https://github.com/CoolDude2349/Offline-HTML-Games-Pack/tree/master/offline";
+  var DEFAULT_FOLDER = "1Gg7fmesMNF7J5hTrGl2ZOHTQVsm9V93T";
+    var $ = function(id){ return document.getElementById(id); };
+
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+
+  var state = { ghWorker:"", source: (lsGet("dv_source") === "github" ? "github" : "drive"), gh:null, key:"", stack:[], entries:[], cache:{}, saved:[], savedIds:{}, canSave:false, view: (lsGet("dv_view2") === "list" ? "list" : "grid") };
+
+  function parseFolderId(s){
+    s = (s||"").trim();
+    var m = s.match(/folders\/([A-Za-z0-9_-]+)/) || s.match(/[?&]id=([A-Za-z0-9_-]+)/);
+    return m ? m[1] : s;
+  }
+
+  function showError(msg){
+    var box = $("error");
+    box.innerHTML = "";
+    if(!msg) return;
+    var d = document.createElement("div");
+    d.className = "err";
+    d.textContent = msg;
+    box.appendChild(d);
+  }
+
+  function listFolder(id){ return state.source === "github" ? listGh(id) : listDrive(id); }
+
+  function parseRepo(txt){
+    var t = (txt || "").trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/[?#].*$/, "").replace(/\.git$/i, "");
+    var p = t.split("/").filter(Boolean).map(function(x){ try { return decodeURIComponent(x); } catch(e){ return x; } });
+    if(p.length < 2) return null;
+    var g = { owner:p[0], repo:p[1].replace(/\.git$/i, ""), ref:"", path:"" };
+    if((p[2] === "tree" || p[2] === "blob") && p[3]){ g.ref = p[3]; g.path = p.slice(4).join("/"); }
+    return g;
+  }
+
+  async function ghJson(url){
+    var r;
+    try { r = await fetch(url); }
+    catch(e){
+      var ne = new Error("Couldn't reach api.github.com. You may be offline, or your network may block GitHub." + (state.saved.length ? " Your saved pages below still work." : ""));
+      ne.network = true; throw ne;
+    }
+    if(!r.ok){
+      var limited = r.status === 429 || (r.status === 403 && r.headers.get("x-ratelimit-remaining") === "0");
+      var err = new Error(limited
+        ? "GitHub's limit for anonymous requests was reached. Wait a while (it resets hourly) and try again."
+        : r.status === 404
+        ? "GitHub couldn't find that repo, branch or folder (404). Check the link, and that the repo is public."
+        : r.status === 403
+        ? "GitHub refused the request (403). You may have hit its hourly limit for anonymous requests, or your network blocks the GitHub API."
+        : "GitHub returned " + r.status);
+      err.status = r.status; err.limited = limited || r.status === 403;
+      throw err;
+    }
+    return await r.json();
+  }
+
+  function ghEnc(x){ return x.split("/").map(encodeURIComponent).join("/"); }
+  function ghCacheGet(k, maxAge){
+    try {
+      var o = JSON.parse(lsGet(k) || "null");
+      if(o && Array.isArray(o.l) && (!maxAge || Date.now() - o.t < maxAge)) return o.l;
+    } catch(e){}
+    return null;
+  }
+  function ghCacheSet(k, l){ lsSet(k, JSON.stringify({t:Date.now(), l:l})); }
+
+  // Backup listing source: jsDelivr's file index (no hourly limit, but only works for repos under its size cap).
+  async function listJsd(g, ref, path){
+    var u = "https://data.jsdelivr.com/v1/packages/gh/" + encodeURIComponent(g.owner) + "/" + encodeURIComponent(g.repo) +
+            (ref && ref !== "HEAD" ? "@" + encodeURIComponent(ref) : "") + "?structure=flat";
+    var r = await fetch(u);
+    if(!r.ok) throw new Error("jsDelivr returned " + r.status);
+    var j = await r.json(), pre = path ? "/" + path + "/" : "/", seen = {}, out = [];
+    (j.files || []).forEach(function(f){
+      if(f.name.indexOf(pre) !== 0) return;
+      var rest = f.name.slice(pre.length), i = rest.indexOf("/");
+      var nm = i === -1 ? rest : rest.slice(0, i), isF = i !== -1;
+      if(!nm || seen[nm + "|" + isF]) return;
+      seen[nm + "|" + isF] = 1; out.push([nm, isF, isF ? 0 : (f.size || 0)]);
+    });
+    return out;
+  }
+
+  async function listGh(path){
+    var g = state.gh, key = "gh|" + path;
+    if(state.cache[key]) return state.cache[key];
+    var o = encodeURIComponent(g.owner), rp = encodeURIComponent(g.repo);
+    var base = "https://api.github.com/repos/" + o + "/" + rp;
+
+    var ref = g.ref, brKey = "dv_ghb|" + g.owner + "/" + g.repo;
+    if(!ref) ref = lsGet(brKey) || "";
+    var ck = function(){ return "dv_ghc2|" + g.owner + "/" + g.repo + "@" + ref + "|" + path; };
+    var list = ref ? ghCacheGet(ck(), 60 * 60 * 1000) : null, firstErr = null;   // fresh copy (< 1 hour old): no network needed
+
+    // Optional GitHub Worker (higher rate limit). If it's missing or fails, fall through to direct GitHub calls.
+    if(!list && state.ghWorker){
+      try {
+        var wr = await fetch(state.ghWorker + "/list?" + new URLSearchParams({owner:g.owner, repo:g.repo, ref:ref, path:path}).toString());
+        var wj = null;
+        try { wj = await wr.json(); } catch(e){}
+        if(wr.ok && wj && Array.isArray(wj.list)){
+          list = wj.list;
+          if(wj.ref){ ref = wj.ref; g.ref = ref; lsSet(brKey, ref); }
+        } else {
+          firstErr = new Error((wj && wj.error) || ("The GitHub Worker returned " + wr.status));
+          firstErr.status = wr.status; firstErr.limited = !!(wj && wj.limited);
+        }
+      } catch(e){ /* Worker unreachable: use direct calls */ }
+    }
+
+    // Work out the branch if we still don't know it (remembered per repo so later loads don't spend an API call).
+    if(!ref){
+      try { ref = (await ghJson(base)).default_branch; lsSet(brKey, ref); }
+      catch(e){ ref = "HEAD"; firstErr = firstErr || e; }
+      if(ref !== "HEAD") g.ref = ref;
+      if(!list) list = ghCacheGet(ck(), 60 * 60 * 1000);
+    }
+
+    if(!list){
+      try {
+        var t = await ghJson(base + "/git/trees/" + encodeURIComponent(ref) + (path ? ":" + ghEnc(path) : ""));
+        list = (t.tree || []).filter(function(e){ return e.type === "blob" || e.type === "tree"; })
+                             .map(function(e){ return [e.path, e.type === "tree", e.size || 0]; });
+      } catch(e){ firstErr = e; }
+    }
+    if(!list && firstErr && !firstErr.network && !firstErr.limited){
+      try {
+        var c = await ghJson(base + "/contents" + (path ? "/" + ghEnc(path) : "") + "?ref=" + encodeURIComponent(ref));
+        list = (Array.isArray(c) ? c : []).filter(function(e){ return e.type === "dir" || e.type === "file"; })
+                                          .map(function(e){ return [e.name, e.type === "dir", e.size || 0]; });
+      } catch(e){}
+    }
+    if(!list){
+      try { var jl = await listJsd(g, ref, path); if(jl.length) list = jl; } catch(e){}
+    }
+    if(!list) list = ghCacheGet(ck(), 0);                              // stale copy beats an error
+    if(!list) throw (firstErr || new Error("Couldn't load that GitHub folder."));
+    if(!list.length) throw new Error("No files found in that GitHub folder.");
+    ghCacheSet(ck(), list);
+
+    var rawBase = "https://raw.githubusercontent.com/" + o + "/" + rp + "/" + ghEnc(ref) + "/";
+    var join = function(name){ return path ? path + "/" + name : name; };
+    // Mirror that serves files with proper content types, so a game's scripts/styles/images in the same folder load.
+    // To switch mirrors, change this one line (e.g. jsDelivr: "https://cdn.jsdelivr.net/gh/" + o + "/" + rp + "@" + ghEnc(ref) + "/" + ...).
+    var mirror = function(p){ return "https://rawcdn.githack.com/" + o + "/" + rp + "/" + ghEnc(ref) + "/" + (p ? ghEnc(p) + "/" : ""); };
+    var dirBase = mirror(path), rootBase = mirror("");
+    var items = list.map(function(e){
+      var full = join(e[0]);
+      return e[1]
+        ? { id: full, name: e[0], folder: true, src: "github" }
+        : { id: "gh:" + g.owner + "/" + g.repo + "/" + full, name: e[0], folder: false, src: "github", size: e[2] || 0,
+            dirBase: dirBase, rootBase: rootBase,
+            raw: rawBase + ghEnc(full),
+            alts: ["https://cdn.jsdelivr.net/gh/" + o + "/" + rp + (ref !== "HEAD" ? "@" + encodeURIComponent(ref) : "") + "/" + ghEnc(full)],
+            lfs: "https://media.githubusercontent.com/media/" + o + "/" + rp + "/" + ghEnc(ref) + "/" + ghEnc(full) };
+    });
+    items.sort(function(x,y){ return (y.folder - x.folder) || x.name.localeCompare(y.name, undefined, {numeric:true}); });
+    state.cache[key] = items;
+    return items;
+  }
+
+  async function listDrive(id){
+    if(state.cache[id]) return state.cache[id];
+    var r;
+    try { r = await fetch(state.key + "/list?id=" + encodeURIComponent(id)); }
+    catch(e){ throw new Error("Couldn't reach the Worker. Are you offline?" + (state.saved.length ? " Your saved pages below still work." : "")); }
+    var j = null;
+    try { j = await r.json(); } catch(e){}
+    if(!r.ok || !Array.isArray(j)){
+      throw new Error("Worker returned " + r.status + (j && j.error ? ": " + j.error : "") +
+        "\n\nCheck the Worker address, and that the folder is shared with anyone who has the link.");
+    }
+    j.sort(function(x,y){ return (y.folder - x.folder) || x.name.localeCompare(y.name, undefined, {numeric:true}); });
+    if(!j.length) throw new Error("The Worker found no files. The folder may be private, or Google's page layout may have changed.");
+    state.cache[id] = j;
+    return j;
+  }
+
+  function isFolder(f){ return !!f.folder; }
+  function isHtml(f){ return /\.html?$/i.test(f.name); }
+
+  var ICON_NEW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  var ICON_SAVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M5 19h14"/></svg>';
+  var ICON_SAVED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var ICON_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>';
+
+  function iconBtn(cls, icon, title, label, fn){
+    var b = document.createElement("button");
+    b.className = cls; b.type = "button"; b.title = title; b.setAttribute("aria-label", label);
+    b.innerHTML = icon;
+    b.addEventListener("click", function(e){ e.stopPropagation(); fn(b); });
+    return b;
+  }
+
+  function applyView(){
+    var cls = "items" + (state.view === "grid" ? " grid" : "");
+    $("items").className = cls;
+    $("savedItems").className = cls;
+    $("list").classList.toggle("wide", state.view === "grid");
+    $("vList").setAttribute("aria-pressed", state.view !== "grid");
+    $("vGrid").setAttribute("aria-pressed", state.view === "grid");
+  }
+
+  function fmtSize(n){
+    n = +n || 0;
+    if(!n) return "";
+    if(n < 1024) return n + " B";
+    if(n < 1048576) return Math.round(n / 1024) + " KB";
+    if(n < 1073741824) return (n / 1048576).toFixed(1) + " MB";
+    return (n / 1073741824).toFixed(2) + " GB";
+  }
+  // Update size labels already on screen (Drive sizes arrive after the list is shown).
+  function applySizes(map){
+    var els = document.querySelectorAll("[data-sid]");
+    for(var i = 0; i < els.length; i++){
+      var v = map[els[i].getAttribute("data-sid")];
+      if(v) els[i].textContent = fmtSize(v);
+    }
+  }
+  var sizeRun = 0;
+  async function loadDriveSizes(entries){
+    var cache = {}, run = ++sizeRun, need = [], known = {}, dirty = false;
+    try { cache = JSON.parse(lsGet("dv_dsz") || "{}") || {}; } catch(e){ cache = {}; }
+    var save = function(){ if(dirty){ lsSet("dv_dsz", JSON.stringify(cache)); dirty = false; } };
+    entries.forEach(function(f){
+      if(f.folder || !isHtml(f)) return;
+      if(f.id in cache){                       // already fetched before (0 = Drive didn't report a size): never ask again
+        if(cache[f.id]){ f.size = cache[f.id]; known[f.id] = f.size; }
+      } else need.push(f);
+    });
+    applySizes(known);
+    if($("sort").value && Object.keys(known).length) render();
+    for(var i = 0; i < need.length; i += 40){
+      if(run !== sizeRun || state.source !== "drive"){ save(); return; }   // left this folder: keep what we have
+      var batch = need.slice(i, i + 40), got = {}, j;
+      try {
+        var r = await fetch(state.key + "/sizes?ids=" + batch.map(function(f){ return encodeURIComponent(f.id); }).join(","));
+        if(!r.ok){ save(); return; }       // Worker without /sizes: try again next time
+        j = await r.json();
+      } catch(e){ save(); return; }        // network hiccup: try again next time
+      batch.forEach(function(f){
+        if(!(f.id in j)) return;
+        cache[f.id] = j[f.id] || 0; dirty = true;
+        if(j[f.id]){ f.size = j[f.id]; got[f.id] = j[f.id]; }
+      });
+      applySizes(got);
+      if($("sort").value) render();
+    }
+    save();                                // all done: store them for next time
+  }
+
+  function makeCell(f, inSaved){
+    var folder = !inSaved && isFolder(f);
+    var b = document.createElement("button");
+    b.className = "item" + (folder ? " folder" : "");
+    var title = f.name.replace(/\.html?$/i,"");
+    var name = document.createElement("span"); name.className = "name"; name.textContent = title;
+    var sz = null;
+    if(!folder){ sz = document.createElement("span"); sz.className = (state.view === "grid" ? "" : "meta ") + "sz"; sz.setAttribute("data-sid", f.id); sz.textContent = fmtSize(f.size); }
+    if(state.view === "grid"){
+      var th = document.createElement("span"); th.className = "thumb";
+      if(folder){
+        var fi = document.createElement("span"); fi.className = "ico"; th.appendChild(fi);
+      } else {
+        var letter = document.createElement("span"); letter.className = "letter"; letter.textContent = (title.charAt(0) || "?").toUpperCase();
+        th.appendChild(letter);
+        var img = (f.src === "github" || String(f.id).indexOf("gh:") === 0) ? null : new Image();
+        if(img){
+        img.alt = ""; img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+        img.style.visibility = "hidden";
+        img.onload = function(){
+          // Drive answers with a tiny generic icon when a file has no preview; keep the letter in that case.
+          if(img.naturalWidth >= 120) img.style.visibility = "visible"; else img.remove();
+        };
+        img.onerror = function(){ img.remove(); };
+        th.appendChild(img);
+        img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(f.id) + "&sz=w400";
+        }
+      }
+      b.append(th, name);
+      if(sz) b.append(sz);
+    } else {
+      var ico = null;
+      if(folder){ ico = document.createElement("span"); ico.className = "ico"; }
+      var meta = document.createElement("span"); meta.className = "meta";
+      meta.textContent = "Folder";
+      if(ico) b.append(ico);
+      b.append(name, folder ? meta : sz);
+    }
+    b.addEventListener("click", function(){ folder ? enterFolder(f) : openFile(f); });
+    var cell = document.createElement("div"); cell.className = "cell";
+    cell.appendChild(b);
+    if(!folder){
+      cell.classList.add("has-tab");
+      cell.appendChild(iconBtn("newtab", ICON_NEW, "Open in a new tab", "Open " + title + " in a new tab", function(){ openInTab(f); }));
+      if(state.canSave){
+        cell.classList.add("has-save");
+        if(inSaved){
+          cell.appendChild(iconBtn("savetab", ICON_TRASH, "Remove saved copy", "Remove saved copy of " + title, function(){ unsaveGame(f); }));
+        } else if(state.savedIds[f.id]){
+          cell.appendChild(iconBtn("savetab on", ICON_SAVED, "Saved for offline use (click to remove)", "Remove saved copy of " + title, function(){ unsaveGame(f); }));
+        } else {
+          cell.appendChild(iconBtn("savetab", ICON_SAVE, "Save for offline use", "Save " + title + " for offline use", function(btn){ saveGame(f, btn); }));
+        }
+      }
+    }
+    return cell;
+  }
+
+  function renderSaved(){
+    var q = $("search").value.trim().toLowerCase();
+    var box = $("savedItems");
+    box.innerHTML = "";
+    var shown = 0;
+    state.saved.forEach(function(m){
+      if(q && m.name.toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      box.appendChild(makeCell(m, true));
+    });
+    $("savedWrap").hidden = !state.saved.length || !shown;
+    $("allHead").hidden = !(shown && state.entries.length);
+  }
+
+  function render(){
+    var q = $("search").value.trim().toLowerCase();
+    var items = $("items");
+    items.innerHTML = "";
+    applyView();
+    var hidden = 0, shown = 0;
+    var order = $("sort").value, list = state.entries.slice();
+    if(order){
+      var dir = order === "asc" ? 1 : -1;
+      list.sort(function(x, y){
+        var fx = isFolder(x), fy = isFolder(y);
+        if(fx !== fy) return fx ? -1 : 1;                 // folders stay on top
+        if(fx) return 0;
+        var sx = +x.size || 0, sy = +y.size || 0;
+        if(!sx !== !sy) return sx ? -1 : 1;               // unknown sizes go last
+        return (sx - sy) * dir || x.name.localeCompare(y.name, undefined, {numeric:true});
+      });
+    }
+    list.forEach(function(f){
+      var folder = isFolder(f);
+      if(!folder && !isHtml(f)){ hidden++; return; }
+      if(q && f.name.toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      items.appendChild(makeCell(f, false));
+    });
+    renderSaved();
+    var note = [];
+    if(!shown) note.push(q ? "Nothing matches that search." : "No HTML files here.");
+    if(hidden) note.push(hidden + " non-HTML file" + (hidden>1?"s":"") + " hidden.");
+    $("note").textContent = note.join(" ");
+    var count = state.entries.filter(isHtml).length;
+    $("status").textContent = count + " HTML file" + (count===1?"":"s") + " in this folder";
+  }
+
+  // ---- saved pages (kept in IndexedDB so they work offline) ----
+  var dbp = null;
+  function db(){
+    if(!dbp) dbp = new Promise(function(res, rej){
+      if(!window.indexedDB){ rej(new Error("IndexedDB unavailable")); return; }
+      var r = indexedDB.open("dv_saved", 1);
+      r.onupgradeneeded = function(){ r.result.createObjectStore("meta", {keyPath:"id"}); r.result.createObjectStore("html", {keyPath:"id"}); };
+      r.onsuccess = function(){ res(r.result); };
+      r.onerror = function(){ rej(r.error); };
+    });
+    return dbp;
+  }
+  function idb(store, mode, method, arg){
+    return db().then(function(d){
+      return new Promise(function(res, rej){
+        var r = d.transaction(store, mode).objectStore(store)[method](arg);
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = function(){ rej(r.error); };
+      });
+    });
+  }
+  function sortSaved(){ state.saved.sort(function(a,b){ return a.name.localeCompare(b.name, undefined, {numeric:true}); }); }
+
+  async function loadSaved(){
+    try {
+      state.saved = (await idb("meta", "readonly", "getAll")) || [];
+      state.canSave = true;
+    } catch(e){ state.saved = []; state.canSave = false; }
+    state.savedIds = {};
+    state.saved.forEach(function(m){ state.savedIds[m.id] = true; });
+    sortSaved();
+    applyView();
+    renderSaved();
+  }
+
+  function saveError(e, f){
+    if(e && e.name === "QuotaExceededError") return "Not enough browser storage to save " + f.name + ".";
+    if(e instanceof TypeError) return "Couldn't reach " + (f.raw ? "GitHub" : "the Worker") + " to save " + f.name + ". Are you offline?";
+    return e && e.message ? e.message : "Couldn't save " + f.name + ".";
+  }
+
+  async function saveGame(f, btn){
+    if(btn) btn.classList.add("busy");
+    try {
+      var html = await fetchRemoteHtml(f);
+      if(!html.trim()) throw new Error("The file came back empty, so it wasn't saved.");
+      await idb("html", "readwrite", "put", {id:f.id, html:html});
+      var meta = {id:f.id, name:f.name, savedAt:Date.now(), size:html.length};
+      await idb("meta", "readwrite", "put", meta);
+      state.saved = state.saved.filter(function(m){ return m.id !== f.id; }).concat(meta);
+      state.savedIds[f.id] = true;
+      sortSaved();
+      try { if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+    } catch(e){
+      showError(saveError(e, f));
+      $("scroller").scrollTop = 0;
+    }
+    render();
+  }
+
+  async function unsaveGame(f){
+    try {
+      await idb("meta", "readwrite", "delete", f.id);
+      await idb("html", "readwrite", "delete", f.id);
+    } catch(e){ showError("Couldn't remove the saved copy."); }
+    state.saved = state.saved.filter(function(m){ return m.id !== f.id; });
+    delete state.savedIds[f.id];
+    render();
+  }
+
+  async function getGameHtml(f){
+    if(state.savedIds[f.id]){
+      try { var rec = await idb("html", "readonly", "get", f.id); if(rec && rec.html) return rec.html; } catch(e){}
+    }
+    return await fetchRemoteHtml(f);
+  }
+
+  // Reads a response body as text, showing progress in the overlay (games here can be many MB).
+  async function readText(r){
+    if(!r.body || !r.body.getReader) return await r.text();
+    var total = +r.headers.get("content-length") || 0, got = 0, s = "", el = $("loading");
+    var rd = r.body.getReader(), dec = new TextDecoder();
+    for(;;){
+      var c = await rd.read();
+      if(c.done) break;
+      got += c.value.length;
+      s += dec.decode(c.value, {stream:true});
+      el.textContent = "Opening… " + (total ? Math.min(100, Math.round(got / total * 100)) + "%" : (got / 1048576).toFixed(1) + " MB");
+    }
+    return s + dec.decode();
+  }
+  function isLfsPointer(t){ return t.length < 1024 && /^version https:\/\/git-lfs\.github\.com\/spec/.test(t); }
+
+  // GitHub games that aren't standalone: if the HTML refers to other files by relative path, add a <base> pointing
+  // at a mirror of the same folder so they load. Standalone pages (no relative references) are returned untouched.
+  var HASH_FIX = '<script>document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href");if(h&&h.charAt(0)==="#"){e.preventDefault();var t=null;try{t=h.length>1?document.getElementById(decodeURIComponent(h.slice(1))):document.documentElement}catch(x){}if(t&&t.scrollIntoView)t.scrollIntoView()}})<\/script>';
+  function adaptGhHtml(html, f){
+    if(!f.dirBase || /<base[\s>]/i.test(html)) return html;
+    var abs = /^(?:[a-z][a-z0-9+.\-]*:|\/\/|#)/i, rel = false;
+    var tagAttr = /(<(?:script|link|img|source|audio|video|iframe|embed|object|track)\b[^>]{0,600}?\s)(src|href|data|poster)(\s*=\s*)(["'])([^"']*)\4/gi;
+    html = html.replace(tagAttr, function(m, pre, name, eq, q, url){
+      var u = url.trim();
+      if(!u || abs.test(u)) return m;
+      if(u.charAt(0) === "/") return pre + name + eq + q + f.rootBase + u.replace(/^\/+/, "") + q;   // root-relative: relative to the repo root
+      rel = true; return m;
+    });
+    html = html.replace(/url\(\s*(["']?)\/(?!\/)/gi, function(m, q){ return "url(" + q + f.rootBase; });
+    if(!rel && /url\(\s*["']?(?!data:|https?:|blob:|about:|\/|#)[^)"'\s]/i.test(html)) rel = true;
+    if(!rel) return html;
+    var tag = '<base href="' + f.dirBase + '">' + HASH_FIX;
+    var m = /<head(?=[\s>])[^>]*>/i.exec(html) || /<html(?=[\s>])[^>]*>/i.exec(html) || /^\s*<!doctype[^>]*>/i.exec(html);
+    if(m){ var i = m.index + m[0].length; return html.slice(0, i) + tag + html.slice(i); }
+    return tag + html;
+  }
+
+  async function fetchGhHtml(f){
+    var urls = [f.raw].concat(f.alts || []), lastErr = null;
+    for(var i = 0; i < urls.length; i++){
+      var host = urls[i].replace(/^https?:\/\//, "").split("/")[0], r;
+      try { r = await fetch(urls[i]); }
+      catch(e){ lastErr = new Error("couldn't reach " + host); continue; }
+      if(!r.ok){ lastErr = new Error(host + " returned " + r.status); continue; }
+      var text = await readText(r);
+      if(isLfsPointer(text) && f.lfs){
+        try { var r2 = await fetch(f.lfs); if(r2.ok) text = await readText(r2); } catch(e){}
+      }
+      return adaptGhHtml(text, f);
+    }
+    throw new Error("Couldn't load " + f.name + " from GitHub (" + (lastErr ? lastErr.message : "unknown error") + "). Saved pages still open without a connection.");
+  }
+
+  async function fetchRemoteHtml(f){
+    if(f.raw) return await fetchGhHtml(f);
+    var r;
+    try { r = await fetch(state.key + "/file?id=" + encodeURIComponent(f.id)); }
+    catch(e){ throw new Error("Couldn't reach the Worker to load " + f.name + ". Are you offline? Saved pages still open without a connection."); }
+    if(!r.ok) throw new Error("Worker returned " + r.status + " when loading " + f.name);
+    return await r.text();
+  }
+
+  function renderCrumbs(){
+    var c = $("crumbs");
+    c.innerHTML = "";
+    if(state.stack.length < 2) return;
+    state.stack.forEach(function(s, i){
+      if(i) c.append(" / ");
+      if(i < state.stack.length - 1){
+        var b = document.createElement("button");
+        b.textContent = s.name;
+        b.addEventListener("click", function(){ state.stack = state.stack.slice(0, i+1); loadCurrent(); });
+        c.appendChild(b);
+      } else c.append(s.name);
+    });
+  }
+
+  async function loadCurrent(){
+    showError("");
+    $("status").textContent = "Loading…";
+    try {
+      state.entries = await listFolder(state.stack[state.stack.length-1].id);
+      $("keybox").style.display = "none";
+      renderCrumbs();
+      render();
+      if(state.source === "drive") loadDriveSizes(state.entries);
+    } catch(e){
+      $("keybox").style.display = "";
+      state.entries = [];
+      applyView(); renderSaved();
+      $("status").textContent = "Could not load the folder";
+      showError(e.message);
+    }
+  }
+
+  function enterFolder(f){
+    state.stack.push({id:f.id, name:f.name});
+    $("search").value = "";
+    loadCurrent();
+  }
+
+  async function openFile(f){
+    $("loading").textContent = "Opening…";
+    $("loading").classList.add("on");
+    var replaced = false;
+    try {
+      var html = await getGameHtml(f);
+      if($("replace").checked){
+        // Nothing can be undone once the page is replaced, so refuse empty/broken files first.
+        if(/^\s*(\]\]>)?\s*$/.test(html)) throw new Error("There was an error with the file \"" + f.name + "\". It loaded as empty, so it wasn't opened.");
+        replaced = true;
+        document.open();
+        document.write(html);
+        document.close();
+        return;
+      }
+      var frame = $("frame");
+      var sb = "allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads";
+      if($("storage").checked) sb += " allow-same-origin";
+      frame.setAttribute("sandbox", sb);
+      currentName = f.name;
+      frame.srcdoc = html;
+      $("viewer").classList.add("on");
+      $("scroller").classList.add("locked");
+      $("close").focus();
+    } catch(e){
+      showError(e.message);
+      $("scroller").scrollTop = 0;
+    } finally {
+      if(!replaced) $("loading").classList.remove("on");
+    }
+  }
+
+  function closeViewer(){
+    $("viewer").classList.remove("on");
+    $("scroller").classList.remove("locked");
+    $("frame").removeAttribute("srcdoc");
+    $("frame").src = "about:blank";
+  }
+
+  var currentName = "";
+  function pageIsBlank(d){
+    var t = (d.body ? d.body.innerText : "").trim();
+    if(t !== "]]>" && t !== "") return false;
+    var els = d.querySelectorAll("ruffle-object,ruffle-embed,ruffle-player,canvas,img,svg,video,iframe,object,embed");
+    for(var i=0;i<els.length;i++){ var r = els[i].getBoundingClientRect(); if(r.width>0 && r.height>0) return false; }
+    return t === "]]>";
+  }
+  function fixDoc(d){
+    if(!d || !d.documentElement || !d.body) return;
+    // Flash/Ruffle pages size their player as 100% of the page; give the page a height if it has none.
+    var players = d.querySelectorAll("ruffle-object,ruffle-embed,object,embed"), collapsed = false;
+    for(var i=0;i<players.length;i++){ if(players[i].getBoundingClientRect().height === 0) collapsed = true; }
+    if(collapsed && !d.getElementById("dv-fix")){
+      var st = d.createElement("style"); st.id = "dv-fix";
+      st.textContent = "html,body{height:100%;margin:0}ruffle-object,ruffle-embed,object,embed{width:100%;height:100%}";
+      (d.head || d.documentElement).appendChild(st);
+    }
+  }
+  function fixFrame(){
+    var d;
+    if(!$("viewer").classList.contains("on")) return;
+    try { d = $("frame").contentDocument; } catch(e){ return; }
+    fixDoc(d);
+  }
+  async function openInTab(f){
+    // Open the tab right away (inside the click) so popup blockers allow it, then fill it in.
+    var w = window.open("about:blank", "_blank");
+    if(!w){ showError("The browser blocked the new tab. Allow pop-ups for this page and try again."); $("scroller").scrollTop = 0; return; }
+    try { w.document.title = f.name.replace(/\.html?$/i, ""); w.document.body.textContent = "Loading…"; } catch(e){}
+    try {
+      var html = await getGameHtml(f);
+      // Keep the tab on about:blank and run the game inside a full-screen frame, which handles pages that rewrite themselves.
+      var wd = w.document;
+      wd.body.textContent = "";
+      wd.body.style.cssText = "margin:0;background:#000;overflow:hidden";
+      var fr = wd.createElement("iframe");
+      fr.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff";
+      fr.setAttribute("allow", "fullscreen; autoplay; gamepad; clipboard-write");
+      fr.setAttribute("allowfullscreen", "");
+      wd.body.appendChild(fr);
+      fr.srcdoc = html;
+      fr.addEventListener("load", function(){
+        setTimeout(function(){ try { fixDoc(fr.contentDocument); } catch(e){} }, 600);
+        setTimeout(function(){ try { fixDoc(fr.contentDocument); } catch(e){} }, 2000);
+      });
+    } catch(e){
+      try { w.close(); } catch(x){}
+      showError(e.message);
+      $("scroller").scrollTop = 0;
+    }
+  }
+  function checkFrame(){
+    var d;
+    if(!$("viewer").classList.contains("on")) return;
+    try { d = $("frame").contentDocument; } catch(e){ return; }
+    if(d && d.body && pageIsBlank(d)){
+      closeViewer();
+      showError("There was an error with the file \"" + currentName + "\". It loaded as just \"]]>\", so it was closed.");
+      $("scroller").scrollTop = 0;
+    }
+  }
+  $("frame").addEventListener("load", function(){
+    if(!$("viewer").classList.contains("on")) return;
+    setTimeout(fixFrame, 600);
+    setTimeout(fixFrame, 2000);
+    setTimeout(checkFrame, 3500);
+  });
+  $("close").addEventListener("click", closeViewer);
+  document.addEventListener("keydown", function(e){ var v = $("viewer"); if(v && e.key === "Escape" && v.classList.contains("on")) closeViewer(); });
+  $("search").addEventListener("input", render);
+  var savedSort = lsGet("dv_sort");
+  $("sort").value = (savedSort === "asc" || savedSort === "desc") ? savedSort : "";
+  $("sort").addEventListener("change", function(){ lsSet("dv_sort", $("sort").value); render(); });
+  function setView(v){ state.view = v; lsSet("dv_view2", v); render(); }
+  $("vList").addEventListener("click", function(){ setView("list"); });
+  $("vGrid").addEventListener("click", function(){ setView("grid"); });
+  $("replace").checked = lsGet("dv_replace") === "1";
+  $("replace").addEventListener("change", function(){ lsSet("dv_replace", this.checked ? "1" : "0"); });
+  $("storage").checked = lsGet("dv_compat") !== "0";
+  $("storage").addEventListener("change", function(){ lsSet("dv_compat", this.checked ? "1" : "0"); });
+
+  function startGh(){
+    var g = parseRepo($("repo").value);
+    if(!g){ showError("Enter a GitHub link like https://github.com/owner/repo/tree/branch/folder"); return; }
+    var gw = $("ghWorker").value.trim().replace(/\/+$/, "");
+    if(gw && !/^https?:\/\//i.test(gw)){ showError("The GitHub Worker address must start with https://"); return; }
+    lsSet("dv_ghworker", gw); state.ghWorker = gw;
+    lsSet("dv_repo", $("repo").value.trim());
+    state.gh = g; state.cache = {};
+    state.stack = [{id:g.path, name: g.path ? g.path.split("/").pop() : g.repo}];
+    loadCurrent();
+  }
+
+  function start(){
+    if(state.source === "github"){ startGh(); return; }
+    var key = $("key").value.trim();
+    var folder = parseFolderId($("folder").value) || DEFAULT_FOLDER;
+    if(!/^https?:\/\//i.test(key)){ showError("Enter your Worker address, starting with https://"); return; }
+    key = key.replace(/\/+$/, "");
+    lsSet("dv_worker2", key); lsSet("dv_folder", folder);
+    state.key = key; state.cache = {};
+    state.stack = [{id:folder, name:"Folder"}];
+    loadCurrent();
+  }
+  function syncSource(){
+    var gh = state.source === "github";
+    $("srcDrive").setAttribute("aria-pressed", !gh);
+    $("srcGh").setAttribute("aria-pressed", gh);
+    $("cfgDrive").hidden = gh;
+    $("cfgGh").hidden = !gh;
+  }
+  function setSource(src){
+    if(state.source === src) return;
+    state.source = src; lsSet("dv_source", src);
+    state.entries = []; state.cache = {};
+    $("items").innerHTML = ""; $("note").textContent = ""; $("crumbs").innerHTML = "";
+    showError("");
+    syncSource();
+    start();
+  }
+  $("srcDrive").addEventListener("click", function(){ setSource("drive"); });
+  $("srcGh").addEventListener("click", function(){ setSource("github"); });
+  $("cfgToggle").addEventListener("click", function(){ var kb = $("keybox"); kb.style.display = kb.style.display === "none" ? "" : "none"; });
+  $("ghLoad").addEventListener("click", start);
+  $("repo").addEventListener("keydown", function(e){ if(e.key === "Enter") start(); });
+  $("save").addEventListener("click", start);
+  $("key").addEventListener("keydown", function(e){ if(e.key==="Enter") start(); });
+
+  $("repo").value = lsGet("dv_repo") || DEFAULT_REPO;
+  var gwSaved = lsGet("dv_ghworker");
+  $("ghWorker").value = gwSaved === null ? DEFAULT_GH_WORKER : gwSaved;
+  $("ghWorker").addEventListener("keydown", function(e){ if(e.key === "Enter") start(); });
+  syncSource();
+  $("folder").value = lsGet("dv_folder") || DEFAULT_FOLDER;
+  var saved = lsGet("dv_worker2") || DEFAULT_WORKER;
+  $("key").value = saved;
+  loadSaved().then(start);
+})();
+</script>
+</body>
+</html>
