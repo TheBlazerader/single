@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Drive Mad level editor</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#f3f5f9;--panel:#fff;--line:#d5dbe6;--ink:#1d2433;--mut:#6b768a;--acc:#1a63ff}
+@media (prefers-color-scheme:dark){:root{--bg:#161a22;--panel:#1e2430;--line:#323b4d;--ink:#e6eaf2;--mut:#93a0b8;--acc:#5b92ff}}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:14px;margin:0 8px 0 0}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+input[type=number]{width:56px}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.grow{flex:1}#msg{font-weight:600;color:var(--acc)}#msg.bad{color:#d33}
+#welcome{margin:auto;padding:40px;text-align:center;max-width:520px;border:2px dashed var(--line);border-radius:12px;background:var(--panel)}
+#welcome h2{margin-top:0}
+#app{display:none;flex:1;min-height:0;grid-template-columns:220px 1fr 290px}
+.col{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+.col:last-child{border-right:0;border-left:1px solid var(--line)}
+.col h3{margin:0;padding:8px 10px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.col input[type=text]{margin:4px 10px}
+#levels,#palette{overflow:auto;flex:1}
+.lv{display:flex;gap:6px;padding:4px 10px;cursor:pointer;align-items:baseline}
+.lv:hover{background:var(--bg)}.lv.on{background:var(--acc);color:#fff}
+.lv b{width:26px;text-align:right;color:var(--mut);font-weight:500}.lv.on b,.lv.on small{color:#fff}
+.lv .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv small{color:var(--mut)}
+.lv .dot{visibility:hidden;color:#f5a623;font-style:normal}.lv.mod .dot{visibility:visible}
+#center{display:flex;flex-direction:column;min-height:0;min-width:0}
+.bar{display:flex;gap:8px;align-items:center;padding:6px 10px;flex-wrap:wrap;border-bottom:1px solid var(--line);background:var(--panel)}
+#wrap{flex:1;min-height:160px;overflow:auto;background:var(--bg);padding:10px;cursor:crosshair}
+#stack{position:relative;display:inline-block;line-height:0;box-shadow:0 0 0 1px var(--line)}
+#overlay{position:absolute;left:0;top:0;pointer-events:none}
+#layer{image-rendering:pixelated}
+#status{padding:3px 10px;font-family:ui-monospace,monospace;font-size:12px;border-top:1px solid var(--line);background:var(--panel);min-height:24px;color:var(--mut)}
+#previewBox{max-height:38vh;overflow:auto;border-top:1px solid var(--line);background:var(--bg);padding:6px 10px}
+#previewInfo{font-size:11px;color:var(--mut);margin-bottom:4px}
+#preview{max-width:100%;height:auto}
+#palette{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:max-content;gap:6px;padding:8px;align-content:start}
+.pal{border:1px solid var(--line);border-radius:8px;padding:3px;text-align:center;cursor:pointer;background:var(--bg);overflow:hidden}
+.pal:hover{border-color:var(--acc)}.pal.on{outline:2px solid var(--acc);background:var(--panel)}
+.pal canvas{width:100%;height:auto;aspect-ratio:1;display:block}
+.pal span{display:block;font-size:10px;line-height:1.15;height:2.3em;overflow:hidden;word-break:break-word}
+#selInfo{padding:4px 10px;font-weight:600}
+.hint{font-size:11px;color:var(--mut);padding:6px 10px;border-top:1px solid var(--line)}
+#play{position:fixed;inset:0;z-index:50;background:#000;display:flex;flex-direction:column}#playBar{display:flex;gap:10px;align-items:center;padding:6px 12px;background:var(--panel);border-bottom:1px solid var(--line)}#playBar span{color:var(--mut)}#playFrame{flex:1;border:0;width:100%;background:#000}
+label.chk{display:flex;gap:4px;align-items:center;white-space:nowrap}
+</style></head><body>
+<header>
+  <h1>Drive Mad level editor</h1>
+  <button id="btnOpen">Open game…</button><input id="fileIn" type="file" accept=".html,.htm" hidden>
+  <span class="sep"></span>
+  <button id="btnUndo" disabled title="Ctrl+Z">Undo</button><button id="btnRedo" disabled title="Ctrl+Y">Redo</button>
+  <span class="sep"></span>
+  <button data-tool="paint" class="on" title="B">Paint</button><button data-tool="erase" title="E">Erase</button><button data-tool="pick" title="I">Pick</button>
+  <span class="sep"></span>
+  <button id="btnExport" disabled>Download modified game</button><button id="btnPlay" disabled>Playtest</button>
+  <span class="grow"></span><span id="msg"></span><span id="modCount" style="color:var(--mut)"></span>
+</header>
+<div id="play" style="display:none"><div id="playBar"><b>Playtest</b> <span>— click inside the game to start; use the arrows at the bottom of the game to switch levels.</span><span class="grow"></span><button id="btnClosePlay">Close ✕</button></div><iframe id="playFrame" allow="autoplay; fullscreen"></iframe></div>
+<div id="welcome"><h2>Open your Drive Mad HTML file</h2>
+  <p>Drop <b>drivemad.html</b> anywhere on this page (or use <i>Open game…</i>). Everything runs in your browser; nothing is uploaded.</p>
+  <p style="color:var(--mut)">Your original file is never changed — edits are saved as a new <i>_modified.html</i>.</p></div>
+<div id="app">
+  <div class="col"><h3>Levels</h3><input id="lvFilter" type="text" placeholder="filter…"><div id="levels"></div></div>
+  <div id="center">
+    <div class="bar">
+      <input id="lvName" type="text" size="22" title="Level name">
+      <span class="sep"></span>size
+      <input id="dw" type="number" min="1" title="width (x)">×<input id="dh" type="number" min="1" title="height (y)">×<input id="dd" type="number" min="1" title="depth (z)">
+      <button id="btnResize">Resize</button><button id="btnRevert">Revert level</button>
+    </div>
+    <div class="bar">
+      <button id="layerDown" title="[">▼</button><span id="layerLabel" style="min-width:110px;text-align:center"></span><button id="layerUp" title="]">▲</button>
+      <span class="sep"></span><button id="zoomOut">−</button>zoom<button id="zoomIn">+</button>
+      <span class="sep"></span>
+      <label class="chk"><input type="checkbox" id="chkGhost" checked>ghost layer below</label>
+      <label class="chk"><input type="checkbox" id="chkScripts">show script blocks</label>
+    </div>
+    <div id="wrap"><div id="stack"><canvas id="layer"></canvas><canvas id="overlay"></canvas></div></div>
+    <div id="status"></div>
+    <div id="previewBox"><div id="previewInfo"></div><canvas id="preview"></canvas></div>
+  </div>
+  <div class="col"><h3>Blocks</h3><input id="palFilter" type="text" placeholder="search blocks…"><div id="selInfo"></div><div id="palette"></div>
+    <div class="hint">Left-click paints, right-click erases, <b>I</b> picks a block from the map. <b>[ ]</b> change layer.
+    Shaded cells are locked (script blocks, or blocks wired/configured by scripts) so the game logic can't be broken.</div></div>
+</div>
+<script>
+const DATA={"BUILTIN_ORDER": ["NONE", "STONE_BLOCK", "BRICKS", "GRASS_A", "GRASS_B", "DIRT", "WOOD_X", "WOOD_Z", "WOOD_Y", "L2R", "MULTI_IN", "MULTI_OUT", "MULTI_IN_E", "MULTI_OUT_E", "THIS_O", "COMMENT", "EF_INSPECT_E", "EF_INSPECT_E1", "EF_INSPECT_E2", "EF_INSPECT_E3", "EV_INSPECT_E", "EV_INSPECT_E1", "EV_INSPECT_E2", "EV_INSPECT_E3", "EQ_INSPECT_E", "EQ_INSPECT_E1", "EQ_INSPECT_E2", "EQ_INSPECT_E3", "ET_INSPECT_E", "ET_INSPECT_E1", "ET_INSPECT_E2", "ET_INSPECT_E3", "EO_INSPECT_E", "EO_INSPECT_E1", "EO_INSPECT_E2", "EO_INSPECT_E3", "NUMBER_F", "NUMBER_F1", "VECTOR_V", "VECTOR_V1", "VECTOR_V2", "VECTOR_V3", "QUATERNION_Q", "QUATERNION_Q1", "QUATERNION_Q2", "QUATERNION_Q3", "VAR_Fp", "VAR_Fp1", "VAR_Vp", "VAR_Vp1", "VAR_Qp", "VAR_Qp1", "VAR_Tp", "VAR_Tp1", "VAR_Op", "VAR_Op1", "VAR_Cp", "VAR_Cp1", "EFpF_SET_VAR_E", "EFpF_SET_VAR_E1", "EFpF_SET_VAR_E2", "EFpF_SET_VAR_E3", "EVpV_SET_VAR_E", "EVpV_SET_VAR_E1", "EVpV_SET_VAR_E2", "EVpV_SET_VAR_E3", "EQpQ_SET_VAR_E", "EQpQ_SET_VAR_E1", "EQpQ_SET_VAR_E2", "EQpQ_SET_VAR_E3", "ETpT_SET_VAR_E", "ETpT_SET_VAR_E1", "ETpT_SET_VAR_E2", "ETpT_SET_VAR_E3", "EOpO_SET_VAR_E", "EOpO_SET_VAR_E1", "EOpO_SET_VAR_E2", "EOpO_SET_VAR_E3", "ECpC_SET_VAR_E", "ECpC_SET_VAR_E1", "ECpC_SET_VAR_E2", "ECpC_SET_VAR_E3", "FpF_LIST_ELEMENT_Fp", "FpF_LIST_ELEMENT_Fp1", "FpF_LIST_ELEMENT_Fp2", "FpF_LIST_ELEMENT_Fp3", "OpF_LIST_ELEMENT_Op", "OpF_LIST_ELEMENT_Op1", "OpF_LIST_ELEMENT_Op2", "OpF_LIST_ELEMENT_Op3", "F_NEG_F", "F_NEG_F1", "FF_ADD_F", "FF_ADD_F1", "FF_ADD_F2", "FF_ADD_F3", "VV_ADD_V", "VV_ADD_V1", "VV_ADD_V2", "VV_ADD_V3", "FF_SUB_F", "FF_SUB_F1", "FF_SUB_F2", "FF_SUB_F3", "VV_SUB_V", "VV_SUB_V1", "VV_SUB_V2", "VV_SUB_V3", "FF_MUL_F", "FF_MUL_F1", "FF_MUL_F2", "FF_MUL_F3", "VF_MUL_V", "VF_MUL_V1", "VF_MUL_V2", "VF_MUL_V3", "VQ_MUL_V", "VQ_MUL_V1", "VQ_MUL_V2", "VQ_MUL_V3", "QQ_MUL_Q", "QQ_MUL_Q1", "QQ_MUL_Q2", "QQ_MUL_Q3", "FF_DIV_F", "FF_DIV_F1", "FF_DIV_F2", "FF_DIV_F3", "FF_LT_T", "FF_LT_T1", "FF_LT_T2", "FF_LT_T3", "FF_EQL_T", "FF_EQL_T1", "FF_EQL_T2", "FF_EQL_T3", "VV_EQL_T", "VV_EQL_T1", "VV_EQL_T2", "VV_EQL_T3", "OO_EQL_T", "OO_EQL_T1", "OO_EQL_T2", "OO_EQL_T3", "T_NOT_T", "T_NOT_T1", "TT_AND_T", "TT_AND_T1", "TT_AND_T2", "TT_AND_T3", "FFF_JOIN_V", "FFF_JOIN_V1", "FFF_JOIN_V2", "FFF_JOIN_V3", "FFF_JOIN_V4", "FFF_JOIN_V5", "V_SPLIT_FFF", "V_SPLIT_FFF1", "V_SPLIT_FFF2", "V_SPLIT_FFF3", "V_SPLIT_FFF4", "V_SPLIT_FFF5", "FFF_EULER_Q", "FFF_EULER_Q1", "FFF_EULER_Q2", "FFF_EULER_Q3", "FFF_EULER_Q4", "FFF_EULER_Q5", "FF_RANDOM_F", "FF_RANDOM_F1", "FF_RANDOM_F2", "FF_RANDOM_F3", "FF_MOD_F", "FF_MOD_F1", "FF_MOD_F2", "FF_MOD_F3", "FF_MIN_F", "FF_MIN_F1", "FF_MIN_F2", "FF_MIN_F3", "FF_MAX_F", "FF_MAX_F1", "FF_MAX_F2", "FF_MAX_F3", "F_ROUND_F", "F_ROUND_F1", "F_FLOOR_F", "F_FLOOR_F1", "F_CEIL_F", "F_CEIL_F1", "VV_DIST_F", "VV_DIST_F1", "VV_DIST_F2", "VV_DIST_F3", "QQF_LERP_Q", "QQF_LERP_Q1", "QQF_LERP_Q2", "QQF_LERP_Q3", "QQF_LERP_Q4", "QQF_LERP_Q5", "VF_AXIS_ANG_Q", "VF_AXIS_ANG_Q1", "VF_AXIS_ANG_Q2", "VF_AXIS_ANG_Q3", "VV_LOOK_ROT_Q", "VV_LOOK_ROT_Q1", "VV_LOOK_ROT_Q2", "VV_LOOK_ROT_Q3", "VVVV_LINE_VS_PLANE_V", "VVVV_LINE_VS_PLANE_V1", "VVVV_LINE_VS_PLANE_V2", "VVVV_LINE_VS_PLANE_V3", "VVVV_LINE_VS_PLANE_V4", "VVVV_LINE_VS_PLANE_V5", "VVVV_LINE_VS_PLANE_V6", "VVVV_LINE_VS_PLANE_V7", "FF_S2W_VV", "FF_S2W_VV1", "FF_S2W_VV2", "FF_S2W_VV3", "SCREEN_SIZE_FF", "SCREEN_SIZE_FF1", "SCREEN_SIZE_FF2", "SCREEN_SIZE_FF3", "ACCELEROMETER_V", "ACCELEROMETER_V1", "ACCELEROMETER_V2", "ACCELEROMETER_V3", "VV_RAYCAST_TVO", "VV_RAYCAST_TVO1", "VV_RAYCAST_TVO2", "VV_RAYCAST_TVO3", "VV_RAYCAST_TVO4", "VV_RAYCAST_TVO5", "ET_IF_EEE", "ET_IF_EEE1", "ET_IF_EEE2", "ET_IF_EEE3", "E_PLAY_EE", "E_PLAY_EE1", "E_PLAY_EE2", "E_PLAY_EE3", "E_TOUCH_EFFE", "E_TOUCH_EFFE1", "E_TOUCH_EFFE2", "E_TOUCH_EFFE3", "E_TOUCH_EFFE4", "E_TOUCH_EFFE5", "E_SWIPE_EVE", "E_SWIPE_EVE1", "E_SWIPE_EVE2", "E_SWIPE_EVE3", "E_WIN_E", "E_WIN_E1", "E_WIN_E2", "E_WIN_E3", "E_LOSE_E", "E_LOSE_E1", "E_LOSE_E2", "E_LOSE_E3", "EFF_SET_SCORE_E", "EFF_SET_SCORE_E1", "EFF_SET_SCORE_E2", "EFF_SET_SCORE_E3", "EFF_SFX_PLAY_FE", "EFF_SFX_PLAY_FE1", "EFF_SFX_PLAY_FE2", "EFF_SFX_PLAY_FE3", "EVQF_SET_CAM_E", "EVQF_SET_CAM_E1", "EVQF_SET_CAM_E2", "EVQF_SET_CAM_E3", "EVQF_SET_CAM_E4", "EVQF_SET_CAM_E5", "EVQ_SET_LIT_E", "EVQ_SET_LIT_E1", "EVQ_SET_LIT_E2", "EVQ_SET_LIT_E3", "O_GET_POS_VQ", "O_GET_POS_VQ1", "O_GET_POS_VQ2", "O_GET_POS_VQ3", "EOVQ_SET_POS_E", "EOVQ_SET_POS_E1", "EOVQ_SET_POS_E2", "EOVQ_SET_POS_E3", "EOVQ_SET_POS_E4", "EOVQ_SET_POS_E5", "O_GET_VEL_VV", "O_GET_VEL_VV1", "O_GET_VEL_VV2", "O_GET_VEL_VV3", "EOVV_SET_VEL_E", "EOVV_SET_VEL_E1", "EOVV_SET_VEL_E2", "EOVV_SET_VEL_E3", "EOVV_SET_VEL_E4", "EOVV_SET_VEL_E5", "EOVVV_ADD_FORCE_E", "EOVVV_ADD_FORCE_E1", "EOVVV_ADD_FORCE_E2", "EOVVV_ADD_FORCE_E3", "EOVVV_ADD_FORCE_E4", "EOVVV_ADD_FORCE_E5", "EOVVV_ADD_FORCE_E6", "EOVVV_ADD_FORCE_E7", "EOT_SET_VISIBLE_E", "EOT_SET_VISIBLE_E1", "EOT_SET_VISIBLE_E2", "EOT_SET_VISIBLE_E3", "EOVV_SET_LOCKED_E", "EOVV_SET_LOCKED_E1", "EOVV_SET_LOCKED_E2", "EOVV_SET_LOCKED_E3", "EOVV_SET_LOCKED_E4", "EOVV_SET_LOCKED_E5", "EO_CREATE_EO", "EO_CREATE_EO1", "EO_CREATE_EO2", "EO_CREATE_EO3", "EO_DESTROY_E", "EO_DESTROY_E1", "EO_DESTROY_E2", "EO_DESTROY_E3", "EV_SET_GRAVITY_E", "EV_SET_GRAVITY_E1", "EV_SET_GRAVITY_E2", "EV_SET_GRAVITY_E3", "EOF_SET_MASS_E", "EOF_SET_MASS_E1", "EOF_SET_MASS_E2", "EOF_SET_MASS_E3", "EOF_SET_FRICTION_E", "EOF_SET_FRICTION_E1", "EOF_SET_FRICTION_E2", "EOF_SET_FRICTION_E3", "EOF_SET_BOUNCE_E", "EOF_SET_BOUNCE_E1", "EOF_SET_BOUNCE_E2", "EOF_SET_BOUNCE_E3", "EOOV_ADD_CONSTRAINT_EC", "EOOV_ADD_CONSTRAINT_EC1", "EOOV_ADD_CONSTRAINT_EC2", "EOOV_ADD_CONSTRAINT_EC3", "EOOV_ADD_CONSTRAINT_EC4", "EOOV_ADD_CONSTRAINT_EC5", "ECVV_SET_LIN_LIMITS_E", "ECVV_SET_LIN_LIMITS_E1", "ECVV_SET_LIN_LIMITS_E2", "ECVV_SET_LIN_LIMITS_E3", "ECVV_SET_LIN_LIMITS_E4", "ECVV_SET_LIN_LIMITS_E5", "ECVV_SET_ANG_LIMITS_E", "ECVV_SET_ANG_LIMITS_E1", "ECVV_SET_ANG_LIMITS_E2", "ECVV_SET_ANG_LIMITS_E3", "ECVV_SET_ANG_LIMITS_E4", "ECVV_SET_ANG_LIMITS_E5", "ECVV_SET_LIN_SPRING_E", "ECVV_SET_LIN_SPRING_E1", "ECVV_SET_LIN_SPRING_E2", "ECVV_SET_LIN_SPRING_E3", "ECVV_SET_LIN_SPRING_E4", "ECVV_SET_LIN_SPRING_E5", "ECVV_SET_ANG_SPRING_E", "ECVV_SET_ANG_SPRING_E1", "ECVV_SET_ANG_SPRING_E2", "ECVV_SET_ANG_SPRING_E3", "ECVV_SET_ANG_SPRING_E4", "ECVV_SET_ANG_SPRING_E5", "ECVV_SET_LIN_MOTOR_E", "ECVV_SET_LIN_MOTOR_E1", "ECVV_SET_LIN_MOTOR_E2", "ECVV_SET_LIN_MOTOR_E3", "ECVV_SET_LIN_MOTOR_E4", "ECVV_SET_LIN_MOTOR_E5", "ECVV_SET_ANG_MOTOR_E", "ECVV_SET_ANG_MOTOR_E1", "ECVV_SET_ANG_MOTOR_E2", "ECVV_SET_ANG_MOTOR_E3", "ECVV_SET_ANG_MOTOR_E4", "ECVV_SET_ANG_MOTOR_E5", "FOLDER_UNKNOWN", "SWIPE_CHICK", "DIRT_SLAB", "STEEL", "ARCH", "ARCH1", "OBSTACLE", "GOAL", "BUTTON", "EFFF_VOLUME_PITCH_E", "EFFF_VOLUME_PITCH_E1", "EFFF_VOLUME_PITCH_E2", "EFFF_VOLUME_PITCH_E3", "EFFF_VOLUME_PITCH_E4", "EFFF_VOLUME_PITCH_E5", "EF_SFX_STOP_E", "EF_SFX_STOP_E1", "EF_SFX_STOP_E2", "EF_SFX_STOP_E3", "EO_COLLISION_EOFVE", "EO_COLLISION_EOFVE1", "EO_COLLISION_EOFVE2", "EO_COLLISION_EOFVE3", "EO_COLLISION_EOFVE4", "EO_COLLISION_EOFVE5", "EO_COLLISION_EOFVE6", "EO_COLLISION_EOFVE7", "E_SCREENSHOT_EE", "E_SCREENSHOT_EE1", "E_SCREENSHOT_EE2", "E_SCREENSHOT_EE3", "F_SIN_F", "F_SIN_F1", "FOLDER_EMPTY", "FOLDER_LOCKED", "TT_OR_T", "TT_OR_T1", "TT_OR_T2", "TT_OR_T3", "TT_EQL_T", "TT_EQL_T1", "TT_EQL_T2", "TT_EQL_T3", "BOX", "BALL", "TILT_BALL", "EF_SET_VAR_E", "EF_SET_VAR_E1", "EV_SET_VAR_E", "EV_SET_VAR_E1", "EQ_SET_VAR_E", "EQ_SET_VAR_E1", "ET_SET_VAR_E", "ET_SET_VAR_E1", "EO_SET_VAR_E", "EO_SET_VAR_E1", "EC_SET_VAR_E", "EC_SET_VAR_E1", "Q_INV_Q", "Q_INV_Q1", "Q_EULER_FFF", "Q_EULER_FFF1", "Q_EULER_FFF2", "Q_EULER_FFF3", "Q_EULER_FFF4", "Q_EULER_FFF5", "PASS_THROUGH", "TRUE_T", "TRUE_T1", "FALSE_T", "FALSE_T1", "F_COS_F", "F_COS_F1", "F_ABS_F", "F_ABS_F1", "FF_POW_F", "FF_POW_F1", "FF_POW_F2", "FF_POW_F3", "VpF_LIST_ELEMENT_Vp", "VpF_LIST_ELEMENT_Vp1", "VpF_LIST_ELEMENT_Vp2", "VpF_LIST_ELEMENT_Vp3", "QpF_LIST_ELEMENT_Qp", "QpF_LIST_ELEMENT_Qp1", "QpF_LIST_ELEMENT_Qp2", "QpF_LIST_ELEMENT_Qp3", "TpF_LIST_ELEMENT_Tp", "TpF_LIST_ELEMENT_Tp1", "TpF_LIST_ELEMENT_Tp2", "TpF_LIST_ELEMENT_Tp3", "CpF_LIST_ELEMENT_Cp", "CpF_LIST_ELEMENT_Cp1", "CpF_LIST_ELEMENT_Cp2", "CpF_LIST_ELEMENT_Cp3", "V_W2S_FF", "V_W2S_FF1", "V_W2S_FF2", "V_W2S_FF3", "FF_GT_T", "FF_GT_T1", "FF_GT_T2", "FF_GT_T3", "EF_RANDOM_SEED_E", "EF_RANDOM_SEED_E1", "EF_RANDOM_SEED_E2", "EF_RANDOM_SEED_E3", "O_GET_SIZE_VV", "O_GET_SIZE_VV1", "O_GET_SIZE_VV2", "O_GET_SIZE_VV3", "DIRT_B", "FLOWERS", "FOLIAGE", "FOLIAGE_B", "FOLIAGE_TOP", "FOLIAGE_BOT", "FOLIAGE_SLAB", "SHRUB", "STONE", "STONE_B", "STONE_TOP", "STONE_BOT", "STONE_SLAB", "STONE_PILLAR", "STONE_LOWER", "WOOD_LOWER_X", "WOOD_LOWER_Z", "WOOD_UPPER_X", "WOOD_UPPER_Z", "STICK_X", "STICK_Y", "STICK_Z", "STICK_NE", "STICK_NW", "STICK_SW", "STICK_SE", "STICK_UE", "STICK_UN", "STICK_UW", "STICK_US", "STICK_DE", "STICK_DN", "STICK_DW", "STICK_DS", "MOTOR_X", "MOTOR_Y", "MOTOR_Z", "SLIDER_X", "SLIDER_Y", "SLIDER_Z", "BUTTON_B", "WHEEL", "DASH_CAT", "MARKER", "DINO", "DINO_RED", "BUTTERFLY", "CAMERA_ORBIT", "CAMERA_ORBIT1", "CAMERA_ORBIT2", "CAMERA_ORBIT3", "SLIDER", "SCRIPT", "SPHERE", "SLATE", "SLATE_B", "SLATE_NE", "SLATE_NW", "SLATE_SE", "SLATE_SW", "SLATE_TOP", "SLATE_BOT", "PARTICLE", "EFp_INC_VAR_E", "EFp_INC_VAR_E1", "EFp_DEC_VAR_E", "EFp_DEC_VAR_E1", "EFF_LOOP_EFE", "EFF_LOOP_EFE1", "EFF_LOOP_EFE2", "EFF_LOOP_EFE3", "FRAME_F", "FRAME_F1", "E_LATE_UPDATE_EE", "E_LATE_UPDATE_EE1", "E_LATE_UPDATE_EE2", "E_LATE_UPDATE_EE3", "VV_DOT_F", "VV_DOT_F1", "VV_DOT_F2", "VV_DOT_F3", "VV_CROSS_V", "VV_CROSS_V1", "VV_CROSS_V2", "VV_CROSS_V3", "V_NORMALIZE_V", "V_NORMALIZE_V1", "FF_LOG_F", "FF_LOG_F1", "FF_LOG_F2", "FF_LOG_F3", "EFpO_MENU_ITEM_E", "EFpO_MENU_ITEM_E1", "EFpO_MENU_ITEM_E2", "EFpO_MENU_ITEM_E3", "E_BUT_SENSOR_EE", "E_BUT_SENSOR_EE1", "E_BUT_SENSOR_EE2", "E_BUT_SENSOR_EE3", "E_JOY_SENSOR_VE", "E_JOY_SENSOR_VE1", "E_JOY_SENSOR_VE2", "E_JOY_SENSOR_VE3", "IO"], "PALETTE_HSV": [[0, 0, 0, 0, 0, 0], [240, 20, 15, 240, 50, 0], [240, 18, 30, 240, 30, 15], [235, 16, 45, 235, 30, 20], [230, 14, 60, 230, 35, 40], [230, 10, 75, 230, 40, 50], [220, 0, 100, 220, 40, 70], [331, 35, 35, 331, 100, 24], [345, 42, 59, 339, 100, 28], [345, 34, 72, 355, 100, 36], [15, 41, 89, 359, 61, 60], [16, 25, 100, 359, 52, 63], [15, 12, 100, 359, 58, 68], [355, 70, 60, 331, 91, 29], [354, 69, 100, 343, 94, 56], [0, 26, 100, 0, 60, 74], [16, 78, 84, 16, 100, 62], [19, 68, 100, 16, 92, 72], [22, 51, 100, 11, 69, 74], [47, 69, 100, 27, 84, 68], [50, 48, 100, 29, 76, 80], [58, 16, 100, 28, 76, 88], [156, 84, 45, 169, 100, 23], [147, 76, 77, 171, 100, 24], [89, 48, 96, 140, 68, 68], [212, 82, 58, 239, 71, 44], [196, 100, 100, 227, 72, 56], [195, 60, 100, 224, 100, 64], [263, 46, 44, 257, 64, 29], [252, 42, 81, 265, 76, 44], [252, 18, 100, 262, 52, 72], [338, 62, 83, 337, 84, 57], [325, 41, 100, 335, 76, 64], [325, 26, 100, 329, 54, 74]]};
+
+'use strict';
+// ====================================================================================
+// Core: Fancade game-file parser / serializer, HTML package patching, block catalogue
+// (format reconstructed from the engine's own deserializer; see drivemad_parse.py)
+// ====================================================================================
+const T_OBJECT = 1, T_SCRIPT = 2, T_LEVEL = 3;
+const SENTINEL = 32769;                       // wire endpoint = "this block's own external pin"
+const GAME_ID_RE = /^\/assets\/games\/(?!menu$)/;
+const td = new TextDecoder('utf-8');
+const te = new TextEncoder();
+
+class Reader {
+  constructor(b) { this.b = b; this.dv = new DataView(b.buffer, b.byteOffset, b.byteLength); this.p = 0; }
+  u8() { return this.b[this.p++]; }
+  u16() { const v = this.dv.getUint16(this.p, true); this.p += 2; return v; }
+  i32() { const v = this.dv.getInt32(this.p, true); this.p += 4; return v; }
+  f32() { const v = this.dv.getFloat32(this.p, true); this.p += 4; return v; }
+  raw(n) { const v = this.b.slice(this.p, this.p + n); this.p += n; return v; }
+  str() { const n = this.u8(); return td.decode(this.raw(n)); }
+}
+
+function parseGame(bytes) {
+  const r = new Reader(bytes);
+  const g = { version: r.u16() };
+  if (g.version < 27 || g.version >= 32) throw new Error('unsupported version ' + g.version);
+  g.title = r.str(); g.author = r.str(); g.description = r.str();
+  g.baseId = r.u16();
+  const count = r.u16();
+  g.records = [];
+  for (let i = 0; i < count; i++) {
+    const fa = r.u8(), fb = r.u8();
+    if (fa & 0x80) throw new Error('old-format flag');
+    const rec = { index: i, id: g.baseId + i };
+    if (fb & 0x10) rec.type = r.u8();
+    if (fb & 0x08) rec.name = r.str();
+    if (fb & 0x04) rec.b20 = r.u8();
+    if (fb & 0x02) rec.float = r.f32();
+    if (fb & 0x01) rec.b28 = r.u8();
+    if (fa & 0x20) rec.b30 = r.u8();
+    if (fa & 0x10) rec.tileOf = { parent: r.u16(), dx: r.u8(), dy: r.u8(), dz: r.u8() };
+    if (fa & 0x08) rec.blob = r.raw(3072);
+    if (fa & 0x04) {
+      const w = r.u16(), h = r.u16(), d = r.u16();
+      rec.dims = [w, h, d];
+      const n = w * h * d, cells = new Uint16Array(n);
+      for (let k = 0; k < n; k++) cells[k] = r.u16();
+      rec.cells = cells;
+    }
+    if (fa & 0x02) {
+      const n = r.u16(); rec.settings = [];
+      for (let k = 0; k < n; k++) {
+        const param = r.u8(), kind = r.u8(), pos = [r.u16(), r.u16(), r.u16()];
+        let value;
+        if (kind === 1) value = r.u8();
+        else if (kind === 2) value = r.u16();
+        else if (kind === 3) value = r.i32();
+        else if (kind === 4) value = r.f32();
+        else if (kind === 5) value = [r.f32(), r.f32(), r.f32()];
+        else value = r.str();
+        rec.settings.push({ param, kind, pos, value });
+      }
+    }
+    if (fa & 0x01) {
+      const n = r.u16(); rec.wires = [];
+      for (let k = 0; k < n; k++) { const w = []; for (let j = 0; j < 12; j++) w.push(r.u16()); rec.wires.push(w); }
+    }
+    g.records.push(rec);
+  }
+  g.parsedBytes = r.p; g.totalBytes = bytes.length;
+  if (r.p !== bytes.length) throw new Error('trailing bytes: parsed ' + r.p + ' of ' + bytes.length);
+  return g;
+}
+
+class Writer {
+  constructor() { this.parts = []; this.cur = new Uint8Array(1 << 16); this.dv = new DataView(this.cur.buffer); this.p = 0; }
+  _need(n) {
+    if (this.p + n <= this.cur.length) return;
+    this.parts.push(this.cur.subarray(0, this.p));
+    this.cur = new Uint8Array(Math.max(1 << 16, n)); this.dv = new DataView(this.cur.buffer); this.p = 0;
+  }
+  u8(v) { this._need(1); this.cur[this.p++] = v; }
+  u16(v) { this._need(2); this.dv.setUint16(this.p, v, true); this.p += 2; }
+  i32(v) { this._need(4); this.dv.setInt32(this.p, v, true); this.p += 4; }
+  f32(v) { this._need(4); this.dv.setFloat32(this.p, v, true); this.p += 4; }
+  raw(b) { this._need(b.length); this.cur.set(b, this.p); this.p += b.length; }
+  str(s) { const b = te.encode(s); if (b.length > 255) throw new Error('string too long: ' + s); this.u8(b.length); this.raw(b); }
+  finish() {
+    this.parts.push(this.cur.subarray(0, this.p));
+    let n = 0; for (const x of this.parts) n += x.length;
+    const out = new Uint8Array(n); let o = 0;
+    for (const x of this.parts) { out.set(x, o); o += x.length; }
+    return out;
+  }
+}
+
+function serializeGame(g) {
+  const w = new Writer();
+  w.u16(g.version); w.str(g.title); w.str(g.author); w.str(g.description);
+  w.u16(g.baseId); w.u16(g.records.length);
+  for (const r of g.records) {
+    let fa = 0, fb = 0;
+    if (r.type !== undefined) fb |= 0x10;
+    if (r.name !== undefined) fb |= 0x08;
+    if (r.b20 !== undefined) fb |= 0x04;
+    if (r.float !== undefined) fb |= 0x02;
+    if (r.b28 !== undefined) fb |= 0x01;
+    if (r.b30 !== undefined) fa |= 0x20;
+    if (r.tileOf) fa |= 0x10;
+    if (r.blob) fa |= 0x08;
+    if (r.cells) fa |= 0x04;
+    if (r.settings) fa |= 0x02;
+    if (r.wires) fa |= 0x01;
+    w.u8(fa); w.u8(fb);
+    if (fb & 0x10) w.u8(r.type);
+    if (fb & 0x08) w.str(r.name);
+    if (fb & 0x04) w.u8(r.b20);
+    if (fb & 0x02) w.f32(r.float);
+    if (fb & 0x01) w.u8(r.b28);
+    if (fa & 0x20) w.u8(r.b30);
+    if (fa & 0x10) { w.u16(r.tileOf.parent); w.u8(r.tileOf.dx); w.u8(r.tileOf.dy); w.u8(r.tileOf.dz); }
+    if (fa & 0x08) w.raw(r.blob);
+    if (fa & 0x04) {
+      w.u16(r.dims[0]); w.u16(r.dims[1]); w.u16(r.dims[2]);
+      for (let k = 0; k < r.cells.length; k++) w.u16(r.cells[k]);
+    }
+    if (fa & 0x02) {
+      w.u16(r.settings.length);
+      for (const s of r.settings) {
+        w.u8(s.param); w.u8(s.kind); w.u16(s.pos[0]); w.u16(s.pos[1]); w.u16(s.pos[2]);
+        if (s.kind === 1) w.u8(s.value);
+        else if (s.kind === 2) w.u16(s.value);
+        else if (s.kind === 3) w.i32(s.value);
+        else if (s.kind === 4) w.f32(s.value);
+        else if (s.kind === 5) { w.f32(s.value[0]); w.f32(s.value[1]); w.f32(s.value[2]); }
+        else w.str(s.value);
+      }
+    }
+    if (fa & 0x01) { w.u16(r.wires.length); for (const x of r.wires) for (let j = 0; j < 12; j++) w.u16(x[j]); }
+  }
+  return w.finish();
+}
+
+// ---------- zlib via the browser/Node streams API ('deflate' = zlib-wrapped) ----------
+async function pipe(bytes, stream) {
+  const out = await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer();
+  return new Uint8Array(out);
+}
+const inflate = (b) => pipe(b, new DecompressionStream('deflate'));
+const deflate = (b) => pipe(b, new CompressionStream('deflate'));
+
+function b64decode(s) {
+  const bin = atob(s), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function b64encode(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// ---------- locate / rewrite the Emscripten data package inside the HTML ----------
+function locatePackage(html) {
+  const mm = /loadPackage\(\{files:\[(.*?)\],remote_package_size:(\d+)\}\)/s.exec(html);
+  if (!mm) throw new Error('asset manifest not found (is this the Drive Mad HTML build?)');
+  const entries = [];
+  const er = /\{filename:"([^"]+)",start:(\d+),end:(\d+)([^}]*)\}/g;
+  let e;
+  while ((e = er.exec(mm[1]))) entries.push({ fn: e[1], start: +e[2], end: +e[3], extra: e[4] });
+  const dr = /data:application\/octet-stream;base64,([A-Za-z0-9+\/=]+)/g;
+  let d, dm = null;
+  while ((d = dr.exec(html))) {
+    const head = b64decode(d[1].slice(0, 8));
+    if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) { dm = d; break; }
+  }
+  if (!dm) throw new Error('asset package not found in HTML');
+  return { manifest: mm, entries, dataMatch: dm, b64Start: dm.index + dm[0].indexOf(',') + 1, b64End: dm.index + dm[0].length };
+}
+
+async function maybeInflate(u8) { return u8[0] === 0x78 ? inflate(u8) : u8; }
+
+async function loadHtml(html) {
+  const loc = locatePackage(html);
+  const pkg = b64decode(loc.dataMatch[1]);
+  if (pkg.length !== +loc.manifest[2]) throw new Error('package size mismatch');
+  const gameEntry = loc.entries.find((e) => GAME_ID_RE.test(e.fn));
+  if (!gameEntry) throw new Error('game file not found in package');
+  const game = parseGame(await maybeInflate(pkg.subarray(gameEntry.start, gameEntry.end)));
+  const blockFiles = {};
+  for (const e of loc.entries) {
+    if (!e.fn.startsWith('/assets/blocks/')) continue;
+    try { blockFiles[e.fn.slice('/assets/blocks/'.length)] = parseGame(await maybeInflate(pkg.subarray(e.start, e.end))); }
+    catch (err) { /* unsupported old block file: ignore */ }
+  }
+  return { loc, pkg, gameEntry, game, blockFiles };
+}
+
+async function buildHtml(html, ctx) {
+  const { loc, pkg, game } = ctx;
+  const gameDeflated = await deflate(serializeGame(game));
+  const chunks = [], ents = [];
+  let off = 0;
+  for (const e of loc.entries) {
+    const data = e === ctx.gameEntry ? gameDeflated : pkg.subarray(e.start, e.end);
+    ents.push({ fn: e.fn, start: off, end: off + data.length, extra: e.extra });
+    chunks.push(data); off += data.length;
+  }
+  const out = new Uint8Array(off); let o = 0;
+  for (const c of chunks) { out.set(c, o); o += c.length; }
+  const man = 'loadPackage({files:[' + ents.map((e) => `{filename:"${e.fn}",start:${e.start},end:${e.end}${e.extra}}`).join(',') +
+    '],remote_package_size:' + off + '})';
+  const mS = loc.manifest.index, mE = mS + loc.manifest[0].length;
+  const [bS, bE] = [loc.b64Start, loc.b64End];
+  // splice from the end backwards so earlier offsets stay valid
+  const pieces = [{ a: mS, b: mE, s: man }, { a: bS, b: bE, s: b64encode(out) }].sort((x, y) => y.a - x.a);
+  let res = html;
+  for (const p of pieces) res = res.slice(0, p.a) + p.s + res.slice(p.b);
+  return res;
+}
+
+// ====================================================================================
+// Block catalogue: names, voxel models, multi-cell footprints, what is editable
+// ====================================================================================
+function hsv2rgb(h, s, v) {
+  h = h / 359; s = s / 100; v = v / 100;
+  const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  let r, g, b;
+  switch (((i % 6) + 6) % 6) {
+    case 0: r = v; g = t; b = p; break; case 1: r = q; g = v; b = p; break; case 2: r = p; g = v; b = t; break;
+    case 3: r = p; g = q; b = v; break; case 4: r = t; g = p; b = v; break; default: r = v; g = p; b = q;
+  }
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+const PAL_LIT = DATA.PALETTE_HSV.map((r) => hsv2rgb(r[0], r[1], r[2]));
+const PAL_SHADE = DATA.PALETTE_HSV.map((r) => hsv2rgb(r[3], r[4], r[5]));
+
+function buildCatalog(game, blockFiles) {
+  const order = DATA.BUILTIN_ORDER;
+  const idOf = new Map(order.map((n, i) => [n, i]));
+  const placeables = [];           // things the user can place: {key,name,builtin,type,parts:[{id,dx,dy,dz}]}
+  const idInfo = new Map();        // block id -> {pl, part, type, name}
+  const models = new Map();        // block id -> {blob, type}
+
+  // built-ins
+  const used = {};
+  for (const [base, bf] of Object.entries(blockFiles)) {
+    const recs = bf.records;
+    if (recs.length < 2) continue;
+    const parts = []; let ok = true;
+    for (let k = 1; k < recs.length; k++) {
+      const nm = k === 1 ? base : base + (k - 1);
+      const id = idOf.get(nm);
+      const t = recs[k].tileOf || (k === 1 ? { dx: 0, dy: 0, dz: 0 } : null);
+      if (id === undefined || !t) { ok = false; break; }
+      parts.push({ id, dx: t.dx, dy: t.dy, dz: t.dz });
+      if (recs[k].blob) models.set(id, { blob: recs[k].blob, type: recs[1].type });
+    }
+    if (!ok) continue;
+    const pretty = recs[1].name || base;
+    const type = recs[1].type;
+    const pl = { key: 'b:' + base, name: pretty, raw: base, builtin: true, type, parts, hasModel: models.has(parts[0].id) };
+    placeables.push(pl);
+    used[pretty] = (used[pretty] || 0) + 1;
+    parts.forEach((p, i) => idInfo.set(p.id, { pl, part: i, dx: p.dx, dy: p.dy, dz: p.dz, type, name: pretty }));
+  }
+  for (const pl of placeables) if (used[pl.name] > 1) pl.name = `${pl.name} [${pl.raw}]`;
+
+  // this game's own blocks (clean ones only: named record followed by its consecutive tile pieces)
+  const recs = game.records;
+  for (let i = 0; i < recs.length; i++) {
+    const r = recs[i];
+    if (r.type === T_LEVEL || !r.name || r.blob === undefined) continue;
+    const parts = [{ id: r.id, dx: 0, dy: 0, dz: 0 }];
+    let clean = !r.tileOf || (r.tileOf.parent === r.id && !r.tileOf.dx && !r.tileOf.dy && !r.tileOf.dz);
+    for (let j = i + 1; clean && j < recs.length; j++) {
+      const q = recs[j];
+      if (q.name || !q.tileOf || q.tileOf.parent !== r.id) break;
+      parts.push({ id: q.id, dx: q.tileOf.dx, dy: q.tileOf.dy, dz: q.tileOf.dz });
+    }
+    // every piece that claims this block as parent must be accounted for
+    const claimed = recs.filter((q) => q.tileOf && q.tileOf.parent === r.id && q !== r).length;
+    if (claimed !== parts.length - 1) clean = false;
+    models.set(r.id, { blob: r.blob, type: r.type });
+    for (const p of parts.slice(1)) { const q = recs[p.id - game.baseId]; if (q && q.blob) models.set(p.id, { blob: q.blob, type: r.type }); }
+    if (!clean) continue;
+    const pl = { key: 'c:' + r.id, name: r.name, raw: r.name, builtin: false, type: r.type, parts, hasModel: true };
+    placeables.push(pl);
+    parts.forEach((p, k) => idInfo.set(p.id, { pl, part: k, dx: p.dx, dy: p.dy, dz: p.dz, type: r.type, name: r.name }));
+  }
+  // a custom block that shares a name with another block gets a suffix so the palette is unambiguous
+  const seen = {};
+  for (const pl of placeables) seen[pl.name.toLowerCase()] = (seen[pl.name.toLowerCase()] || 0) + 1;
+  for (const pl of placeables) if (!pl.builtin && seen[pl.name.toLowerCase()] > 1) pl.name += ' (custom)';
+  const seen2 = {};
+  for (const pl of placeables) seen2[pl.name.toLowerCase()] = (seen2[pl.name.toLowerCase()] || 0) + 1;
+  for (const pl of placeables) if (!pl.builtin && seen2[pl.name.toLowerCase()] > 1) pl.name += ' #' + (pl.parts[0].id - game.baseId);
+  // piece blobs of irregular custom blocks still render
+  for (const q of recs) if (q.tileOf && q.blob && !models.has(q.id)) models.set(q.id, { blob: q.blob, type: undefined });
+
+  const nameOf = (id) => {
+    if (id === 0) return '(empty)';
+    const inf = idInfo.get(id);
+    if (inf) return inf.pl.parts.length > 1 ? `${inf.name} (part ${inf.part})` : inf.name;
+    if (id < order.length) return order[id];
+    const r = recs[id - game.baseId];
+    return (r && r.name) || `#${id}`;
+  };
+  return { placeables, idInfo, models, nameOf };
+}
+
+// ====================================================================================
+// Level helpers
+// ====================================================================================
+const cellIndex = (dims, x, y, z) => x + dims[0] * (y + dims[1] * z);
+
+// cells that must not be edited: script blocks, unknown blocks, and anything wires/settings point at
+function computeLocked(level, cat) {
+  const [w, h, d] = level.dims, cells = level.cells;
+  const locked = new Uint8Array(cells.length);
+  const lock = (x, y, z) => { if (x < w && y < h && z < d) locked[cellIndex(level.dims, x, y, z)] = 1; };
+  for (const s of level.settings || []) lock(...s.pos);
+  for (const wr of level.wires || []) {
+    if (!(wr[0] === SENTINEL)) lock(wr[0], wr[1], wr[2]);
+    if (!(wr[3] === SENTINEL)) lock(wr[3], wr[4], wr[5]);
+  }
+  for (let i = 0; i < cells.length; i++) {
+    const id = cells[i]; if (!id) continue;
+    const inf = cat.idInfo.get(id);
+    if (!inf || inf.type === T_SCRIPT) locked[i] = 1;
+  }
+  // a locked piece locks the whole multi-cell block
+  for (let i = 0; i < cells.length; i++) {
+    if (!locked[i]) continue;
+    const inf = cat.idInfo.get(cells[i]);
+    if (!inf || inf.pl.parts.length < 2) continue;
+    const x = i % w, y = Math.floor(i / w) % h, z = Math.floor(i / (w * h));
+    for (const p of inf.pl.parts) {
+      const X = x - inf.dx + p.dx, Y = y - inf.dy + p.dy, Z = z - inf.dz + p.dz;
+      if (X >= 0 && Y >= 0 && Z >= 0 && X < w && Y < h && Z < d) {
+        const j = cellIndex(level.dims, X, Y, Z); if (cells[j] === p.id) locked[j] = 1;
+      }
+    }
+  }
+  return locked;
+}
+
+// cells of the whole block that contains cell i (just [i] for single cells / unknown)
+function blockCells(level, cat, i) {
+  const [w, h, d] = level.dims, cells = level.cells;
+  const inf = cat.idInfo.get(cells[i]);
+  if (!inf || inf.pl.parts.length < 2) return [i];
+  const x = i % w, y = Math.floor(i / w) % h, z = Math.floor(i / (w * h));
+  const out = [];
+  for (const p of inf.pl.parts) {
+    const X = x - inf.dx + p.dx, Y = y - inf.dy + p.dy, Z = z - inf.dz + p.dz;
+    if (X < 0 || Y < 0 || Z < 0 || X >= w || Y >= h || Z >= d) continue;
+    const j = cellIndex(level.dims, X, Y, Z);
+    if (cells[j] === p.id) out.push(j);
+  }
+  return out.length ? out : [i];
+}
+
+// highest coordinate any setting/wire refers to (a resize must keep all of these inside the grid)
+function maxReferenced(level) {
+  const m = [-1, -1, -1];
+  const up = (a) => { for (let k = 0; k < 3; k++) if (a[k] > m[k]) m[k] = a[k]; };
+  for (const s of level.settings || []) up(s.pos);
+  for (const wr of level.wires || []) {
+    if (wr[0] !== SENTINEL) up([wr[0], wr[1], wr[2]]);
+    if (wr[3] !== SENTINEL) up([wr[3], wr[4], wr[5]]);
+  }
+  return m;
+}
+
+if (typeof module !== 'undefined') module.exports = { parseGame, serializeGame, loadHtml, buildHtml, buildCatalog, computeLocked, blockCells, maxReferenced, inflate, deflate, T_SCRIPT, T_LEVEL, SENTINEL, cellIndex };
+
+'use strict';
+// ====================================================================================
+// Rendering: isometric voxel preview, top-down tiles for the layer view, thumbnails
+// Voxel model ("blob") = 6 face chunks x 512 voxels (+x,-x,+y,-y,+z,-z), index = x+8*(y+8*z)
+// ====================================================================================
+const pack = (r, g, b, a = 255) => ((a << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const MIX = [0, 0.35, 0.6];                         // shadow mix for top / +x / +z faces
+const SHADED = MIX.map((m) => PAL_LIT.map((l, i) => {
+  const s = PAL_SHADE[i];
+  return pack(Math.round(l[0] * (1 - m) + s[0] * m), Math.round(l[1] * (1 - m) + s[1] * m), Math.round(l[2] * (1 - m) + s[2] * m));
+}));
+
+const occCache = new Map();
+function occOf(blob) {
+  let o = occCache.get(blob);
+  if (!o) { o = new Uint8Array(512); for (let i = 0; i < 512; i++) o[i] = blob[1024 + i] > 0 ? 1 : 0; occCache.set(blob, o); }
+  return o;
+}
+const EMPTY_OCC = new Uint8Array(512);
+
+class Pool {                                       // growable int arrays for exposed faces
+  constructor() { this.n = 0; this.cap = 1 << 16; this.x = new Int32Array(this.cap); this.y = new Int32Array(this.cap); this.z = new Int32Array(this.cap); this.c = new Uint8Array(this.cap); this.k = new Uint8Array(this.cap); }
+  push(x, y, z, c, k) {
+    if (this.n === this.cap) {
+      this.cap *= 2;
+      for (const f of ['x', 'y', 'z']) { const a = new Int32Array(this.cap); a.set(this[f]); this[f] = a; }
+      for (const f of ['c', 'k']) { const a = new Uint8Array(this.cap); a.set(this[f]); this[f] = a; }
+    }
+    const i = this.n++; this.x[i] = x; this.y[i] = y; this.z[i] = z; this.c[i] = c; this.k[i] = k;
+  }
+}
+
+// opts: {S, showScripts, bg: [r,g,b]|null, maxPx}
+function renderIso(dims, cells, cat, opts = {}) {
+  const [w, h, d] = dims;
+  let S = opts.S || 4;
+  const maxPx = opts.maxPx || 5200;
+  S = Math.max(2, Math.min(S, Math.floor(maxPx / Math.max(1, (w + d) * 8 * 0.866))));
+  const vis = new Map();
+  for (let i = 0; i < cells.length; i++) {
+    const id = cells[i];
+    if (!id || vis.has(id)) continue;
+    const m = cat.models.get(id);
+    if (m && (m.type !== T_SCRIPT || opts.showScripts)) vis.set(id, { blob: m.blob, occ: occOf(m.blob) });
+    else vis.set(id, null);
+  }
+  const at = (x, y, z) => (x < w && y < h && z < d ? vis.get(cells[x + w * (y + h * z)]) : null);
+  const P = new Pool();
+  for (let z = 0; z < d; z++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const v = vis.get(cells[x + w * (y + h * z)]);
+    if (!v) continue;
+    const nu = (at(x, y + 1, z) || { occ: EMPTY_OCC }).occ, nx = (at(x + 1, y, z) || { occ: EMPTY_OCC }).occ, nz = (at(x, y, z + 1) || { occ: EMPTY_OCC }).occ;
+    const occ = v.occ, blob = v.blob;
+    for (let vz = 0; vz < 8; vz++) for (let vy = 0; vy < 8; vy++) for (let vx = 0; vx < 8; vx++) {
+      const i = vx + 8 * (vy + 8 * vz);
+      if (!occ[i]) continue;
+      const X = vx + 8 * x, Y = vy + 8 * y, Z = vz + 8 * z;
+      if (!(vy < 7 ? occ[i + 8] : nu[vx + 8 * 8 * vz])) P.push(X, Y, Z, blob[1024 + i] & 127, 0);
+      if (!(vx < 7 ? occ[i + 1] : nx[8 * (vy + 8 * vz)])) P.push(X, Y, Z, blob[i] & 127, 1);
+      if (!(vz < 7 ? occ[i + 64] : nz[vx + 8 * vy])) P.push(X, Y, Z, blob[2048 + i] & 127, 2);
+    }
+  }
+  const n = P.n;
+  if (!n) { const c = document.createElement('canvas'); c.width = c.height = 32; return c; }
+  // projection
+  const sx = new Float32Array(n), sy = new Float32Array(n);
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (let i = 0; i < n; i++) {
+    const k = P.k[i];
+    const fx = P.x[i] + (k === 1 ? 1 : 0.5), fy = P.y[i] + (k === 0 ? 1 : 0.5), fz = P.z[i] + (k === 2 ? 1 : 0.5);
+    const a = (fx - fz) * 0.866 * S, b = (fx + fz) * 0.5 * S - fy * S;
+    sx[i] = a; sy[i] = b;
+    if (a < minX) minX = a; if (a > maxX) maxX = a; if (b < minY) minY = b; if (b > maxY) maxY = b;
+  }
+  // far -> near ordering by (X+Y+Z); all three face kinds share the same depth offset
+  const maxKey = (w + h + d) * 8 + 3;
+  const count = new Int32Array(maxKey + 2);
+  for (let i = 0; i < n; i++) count[P.x[i] + P.y[i] + P.z[i] + 1]++;
+  for (let i = 1; i < count.length; i++) count[i] += count[i - 1];
+  const order = new Int32Array(n);
+  for (let i = 0; i < n; i++) order[count[P.x[i] + P.y[i] + P.z[i]]++] = i;
+  const pad = 6;
+  const W = Math.ceil(maxX - minX) + 2 * pad + 4, H = Math.ceil(maxY - minY) + 2 * pad + 4;
+  const img = new Uint32Array(W * H);
+  if (opts.bg) img.fill(pack(opts.bg[0], opts.bg[1], opts.bg[2]));
+  const sw = Math.max(2, Math.ceil(1.9 * S)), sh = Math.max(2, Math.ceil(1.3 * S));
+  const ox = sw >> 1, oy = sh >> 1;
+  for (let q = 0; q < n; q++) {
+    const i = order[q];
+    const col = SHADED[P.k[i]][P.c[i]];
+    const x0 = Math.floor(sx[i] - minX + pad) - ox, y0 = Math.floor(sy[i] - minY + pad) - oy;
+    for (let yy = Math.max(0, y0); yy < Math.min(H, y0 + sh); yy++) {
+      const row = yy * W;
+      for (let xx = Math.max(0, x0); xx < Math.min(W, x0 + sw); xx++) img[row + xx] = col;
+    }
+  }
+  const big = document.createElement('canvas'); big.width = W; big.height = H;
+  big.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.buffer), W, H), 0, 0);
+  const out = document.createElement('canvas');
+  out.width = Math.max(1, W >> 1); out.height = Math.max(1, H >> 1);
+  const o = out.getContext('2d'); o.imageSmoothingEnabled = true; o.imageSmoothingQuality = 'high';
+  o.drawImage(big, 0, 0, out.width, out.height);
+  return out;
+}
+
+// top-down appearance of one block id (8x8): colour of the highest voxel's +y face per column
+const topCache = new Map();
+function topDown(id, cat) {
+  if (topCache.has(id)) return topCache.get(id);
+  const m = cat.models.get(id);
+  let c = null;
+  if (m) {
+    c = document.createElement('canvas'); c.width = c.height = 8;
+    const ctx = c.getContext('2d'), im = ctx.createImageData(8, 8), u = new Uint32Array(im.data.buffer);
+    const occ = occOf(m.blob);
+    let any = false;
+    for (let z = 0; z < 8; z++) for (let x = 0; x < 8; x++) {
+      for (let y = 7; y >= 0; y--) {
+        const i = x + 8 * (y + 8 * z);
+        if (occ[i]) { u[x + 8 * z] = SHADED[0][m.blob[1024 + i] & 127]; any = true; break; }
+      }
+    }
+    if (!any) c = null; else ctx.putImageData(im, 0, 0);
+  }
+  topCache.set(id, c);
+  return c;
+}
+
+// small isometric picture of a placeable block (for the palette)
+function thumbnail(pl, cat) {
+  const w = Math.max(...pl.parts.map((p) => p.dx)) + 1, h = Math.max(...pl.parts.map((p) => p.dy)) + 1, d = Math.max(...pl.parts.map((p) => p.dz)) + 1;
+  const cells = new Uint16Array(w * h * d);
+  for (const p of pl.parts) cells[p.dx + w * (p.dy + h * p.dz)] = p.id;
+  return renderIso([w, h, d], cells, cat, { S: 4, showScripts: true });
+}
+
+if (typeof module !== 'undefined') module.exports = { renderIso, topDown, thumbnail };
+
+'use strict';
+// ====================================================================================
+// Editor UI
+// ====================================================================================
+const $ = (id) => document.getElementById(id);
+const S = {                       // application state
+  html: null, fileName: 'drivemad.html', ctx: null, game: null, cat: null,
+  levels: [], level: null, locked: null, lockedSet: null,
+  orig: new Map(),               // record index -> {name,dims,cells} for "revert"
+  modified: new Set(),
+  sel: null, tool: 'paint', y: 0, zoom: 20, ghost: true, scripts: false,
+  undo: [], redo: [], stroke: null, hover: null, dragging: 0, previewTimer: 0,
+};
+
+// ---------- messages ----------
+let msgTimer = 0;
+function say(text, bad = false) {
+  const el = $('msg'); el.textContent = text; el.className = bad ? 'bad' : '';
+  clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.textContent = ''; }, bad ? 4000 : 2500);
+}
+
+// ---------- loading ----------
+async function openFile(file) {
+  try {
+    $('welcome').textContent = 'Reading ' + file.name + '…';
+    S.html = await file.text();
+    S.fileName = file.name;
+    S.ctx = await loadHtml(S.html);
+    S.game = S.ctx.game;
+    S.cat = buildCatalog(S.game, S.ctx.blockFiles);
+    S.levels = S.game.records.filter((r) => r.type === T_LEVEL);
+    S.orig.clear(); S.modified.clear(); S.undo = []; S.redo = [];
+    for (const L of S.levels) S.orig.set(L.index, { name: L.name, dims: L.dims.slice(), cells: L.cells.slice() });
+    buildPalette();
+    buildLevelList();
+    $('welcome').style.display = 'none';
+    $('app').style.display = 'grid';
+    $('btnExport').disabled = $('btnPlay').disabled = false;
+    selectLevel(S.levels[0]);
+    say(`Loaded ${S.levels.length} levels, ${S.cat.placeables.filter(editablePl).length} placeable blocks.`);
+  } catch (e) {
+    console.error(e);
+    $('welcome').textContent = 'Could not read that file: ' + e.message;
+  }
+}
+
+const editablePl = (p) => p.type !== T_SCRIPT && p.hasModel;
+
+// ---------- palette ----------
+function buildPalette() {
+  const box = $('palette'); box.innerHTML = '';
+  const items = S.cat.placeables.filter(editablePl).sort((a, b) => a.name.localeCompare(b.name));
+  S.palItems = [];
+  for (const pl of items) {
+    const el = document.createElement('div');
+    el.className = 'pal'; el.title = pl.name + (pl.parts.length > 1 ? ` (${pl.parts.length} cells)` : '');
+    const c = document.createElement('canvas'); c.width = c.height = 56; el.appendChild(c);
+    const lab = document.createElement('span'); lab.textContent = pl.name; el.appendChild(lab);
+    el.onclick = () => { selectPlaceable(pl); if (S.tool === 'erase' || S.tool === 'pick') setTool('paint'); };
+    box.appendChild(el);
+    S.palItems.push({ pl, el, c, drawn: false });
+  }
+  // draw thumbnails lazily as they scroll into view
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) {
+      if (!e.isIntersecting) continue;
+      const it = S.palItems.find((x) => x.el === e.target);
+      if (it && !it.drawn) {
+        it.drawn = true;
+        try {
+          const t = thumbnail(it.pl, S.cat), ctx = it.c.getContext('2d');
+          const k = Math.min(52 / t.width, 52 / t.height, 2);
+          const tw = t.width * k, th = t.height * k;
+          ctx.drawImage(t, (56 - tw) / 2, (56 - th) / 2, tw, th);
+        } catch (err) { /* ignore */ }
+      }
+    }
+  }, { root: box });
+  S.palItems.forEach((it) => io.observe(it.el));
+  const first = S.palItems.find((x) => x.pl.raw === 'DIRT') || S.palItems[0];
+  selectPlaceable(first.pl);
+}
+function selectPlaceable(pl) {
+  S.sel = pl;
+  for (const it of S.palItems) it.el.classList.toggle('on', it.pl === pl);
+  $('selInfo').textContent = pl ? `${pl.name}${pl.parts.length > 1 ? ' — ' + pl.parts.length + ' cells' : ''}` : '';
+}
+$('palFilter').oninput = () => {
+  const q = $('palFilter').value.toLowerCase();
+  for (const it of S.palItems) it.el.style.display = it.pl.name.toLowerCase().includes(q) ? '' : 'none';
+};
+
+// ---------- level list ----------
+function buildLevelList() {
+  const box = $('levels'); box.innerHTML = '';
+  S.levels.forEach((L, i) => {
+    const el = document.createElement('div');
+    el.className = 'lv'; el.dataset.idx = L.index;
+    el.innerHTML = `<b>${i + 1}</b> <span class="n"></span> <i class="dot">●</i> <small>${L.dims.join('×')}</small>`;
+    el.querySelector('.n').textContent = L.name;
+    el.onclick = () => selectLevel(L);
+    box.appendChild(el);
+  });
+  refreshLevelList();
+}
+function refreshLevelList() {
+  const q = $('lvFilter').value.toLowerCase();
+  for (const el of $('levels').children) {
+    const L = S.game.records[+el.dataset.idx];
+    el.querySelector('.n').textContent = L.name;
+    el.querySelector('small').textContent = L.dims.join('×');
+    el.classList.toggle('on', L === S.level);
+    el.classList.toggle('mod', S.modified.has(L.index));
+    el.style.display = (L.name.toLowerCase().includes(q) || String(S.levels.indexOf(L) + 1) === q) ? '' : 'none';
+  }
+  $('modCount').textContent = S.modified.size ? `${S.modified.size} level${S.modified.size > 1 ? 's' : ''} modified` : 'no changes';
+}
+$('lvFilter').oninput = refreshLevelList;
+
+function selectLevel(L) {
+  S.level = L; S.undo = []; S.redo = [];
+  S.y = 0;
+  recomputeLocked();
+  const [w] = L.dims;
+  S.zoom = Math.max(6, Math.min(28, Math.floor(900 / w)));
+  $('lvName').value = L.name;
+  syncDims();
+  setupCanvases();
+  drawLayer(); schedulePreview(0);
+  refreshLevelList(); updateButtons();
+  const row = [...$('levels').children].find((e) => +e.dataset.idx === L.index);
+  if (row) row.scrollIntoView({ block: 'nearest' });
+}
+function syncDims() {
+  const L = S.level;
+  $('dw').value = L.dims[0]; $('dh').value = L.dims[1]; $('dd').value = L.dims[2];
+  $('layerLabel').textContent = `layer y = ${S.y} / ${L.dims[1] - 1}`;
+}
+function recomputeLocked() { S.locked = computeLocked(S.level, S.cat); }
+
+function lockReason(i) {
+  const id = S.level.cells[i];
+  const inf = S.cat.idInfo.get(id);
+  if (!inf) return 'irregular custom block (not editable)';
+  if (inf.type === T_SCRIPT) return 'script block';
+  return 'used by script wiring/settings';
+}
+
+// ---------- canvas drawing ----------
+let cv, ov, cx, ox;
+function setupCanvases() {
+  cv = $('layer'); ov = $('overlay');
+  const [w, , d] = S.level.dims;
+  cv.width = ov.width = w * S.zoom; cv.height = ov.height = d * S.zoom;
+  cx = cv.getContext('2d'); ox = ov.getContext('2d');
+  cx.imageSmoothingEnabled = false;
+  S.cvDims = S.level.dims.join();
+}
+function drawLayerCells(y, alpha) {
+  const L = S.level, [w, h, d] = L.dims, Z = S.zoom;
+  cx.globalAlpha = alpha;
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const i = x + w * (y + h * z), id = L.cells[i];
+    if (!id) continue;
+    const m = S.cat.models.get(id);
+    if (m && m.type === T_SCRIPT) {
+      if (S.scripts) { cx.fillStyle = '#9db8e8'; cx.fillRect(x * Z + 1, z * Z + 1, Z - 2, Z - 2); }
+      continue;
+    }
+    const t = topDown(id, S.cat);
+    if (t) cx.drawImage(t, 0, 0, 8, 8, x * Z, z * Z, Z, Z);
+    else { cx.fillStyle = S.cat.idInfo.has(id) ? '#bbb' : '#e0309a'; cx.fillRect(x * Z + 2, z * Z + 2, Z - 4, Z - 4); }
+  }
+  cx.globalAlpha = 1;
+}
+function drawLayer() {
+  const L = S.level, [w, h, d] = L.dims, Z = S.zoom;
+  cx.fillStyle = '#eef2f8'; cx.fillRect(0, 0, cv.width, cv.height);
+  if (Z >= 10) {                                       // grid
+    cx.strokeStyle = 'rgba(120,140,170,.25)'; cx.lineWidth = 1; cx.beginPath();
+    for (let x = 0; x <= w; x++) { cx.moveTo(x * Z + .5, 0); cx.lineTo(x * Z + .5, d * Z); }
+    for (let z = 0; z <= d; z++) { cx.moveTo(0, z * Z + .5); cx.lineTo(w * Z, z * Z + .5); }
+    cx.stroke();
+  }
+  if (S.ghost && S.y > 0) drawLayerCells(S.y - 1, 0.28);
+  drawLayerCells(S.y, 1);
+  // locked overlay
+  cx.fillStyle = 'rgba(70,70,110,.32)';
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const i = x + w * (S.y + h * z);
+    if (S.level.cells[i] && S.locked[i]) {
+      cx.fillRect(x * Z, z * Z, Z, Z);
+      if (Z >= 12) { cx.fillStyle = 'rgba(20,20,40,.7)'; cx.fillRect(x * Z, z * Z, 4, 4); cx.fillStyle = 'rgba(70,70,110,.32)'; }
+    }
+  }
+  $('layerLabel').textContent = `layer y = ${S.y} / ${h - 1}`;
+}
+function drawOverlay() {
+  ox.clearRect(0, 0, ov.width, ov.height);
+  if (!S.hover) return;
+  const [x, z] = S.hover, Z = S.zoom, L = S.level;
+  if (S.tool === 'paint' && S.sel) {
+    for (const p of S.sel.parts) {
+      if (p.dy !== 0) continue;
+      ox.fillStyle = 'rgba(40,120,255,.28)'; ox.fillRect((x + p.dx) * Z, (z + p.dz) * Z, Z, Z);
+    }
+  }
+  ox.strokeStyle = S.tool === 'erase' ? '#e03030' : '#1a63ff'; ox.lineWidth = 2;
+  ox.strokeRect(x * Z + 1, z * Z + 1, Z - 2, Z - 2);
+}
+
+function schedulePreview(delay = 350) {
+  clearTimeout(S.previewTimer);
+  S.previewTimer = setTimeout(() => {
+    const L = S.level;
+    $('previewInfo').textContent = 'rendering…';
+    setTimeout(() => {
+      const t0 = performance.now();
+      const c = renderIso(L.dims, L.cells, S.cat, { S: 4, showScripts: S.scripts, bg: [232, 238, 248] });
+      const p = $('preview'); p.width = c.width; p.height = c.height; p.getContext('2d').drawImage(c, 0, 0);
+      $('previewInfo').textContent = `isometric preview (${Math.round(performance.now() - t0)} ms)`;
+    }, 10);
+  }, delay);
+}
+
+// ---------- editing core ----------
+function beginStroke() { S.stroke = new Map(); }
+function commitStroke() {
+  if (S.stroke && S.stroke.size) {
+    const changes = [...S.stroke].map(([i, [o, n]]) => [i, o, n]);
+    S.undo.push({ kind: 'cells', changes }); S.redo = [];
+    markModified();
+  }
+  S.stroke = null; updateButtons();
+}
+function setCell(i, v) {
+  const cells = S.level.cells;
+  if (cells[i] === v) return;
+  const e = S.stroke.get(i);
+  if (e) e[1] = v; else S.stroke.set(i, [cells[i], v]);
+  cells[i] = v;
+}
+function markModified() { S.modified.add(S.level.index); refreshLevelList(); schedulePreview(); }
+
+function eraseBlockAt(i, ignoreLocks = false) {
+  const cells = blockCells(S.level, S.cat, i);
+  if (!ignoreLocks && cells.some((j) => S.locked[j])) return false;
+  for (const j of cells) setCell(j, 0);
+  return true;
+}
+
+function paintAt(x, y, z) {
+  const L = S.level, [w, h, d] = L.dims, pl = S.sel;
+  if (!pl) return;
+  const targets = [];
+  for (const p of pl.parts) {
+    const X = x + p.dx, Y = y + p.dy, Z = z + p.dz;
+    if (X >= w || Y >= h || Z >= d) { say('That block does not fit here (grid edge).', true); return; }
+    targets.push([cellIndex(L.dims, X, Y, Z), p.id]);
+  }
+  if (targets.every(([i, id]) => L.cells[i] === id)) return;            // nothing to do
+  for (const [i] of targets) {                                            // check what we would overwrite
+    if (L.cells[i] && blockCells(L, S.cat, i).some((j) => S.locked[j])) { say('Blocked: that spot holds a locked block (' + lockReason(i) + ').', true); return; }
+  }
+  for (const [i] of targets) if (L.cells[i]) eraseBlockAt(i);
+  for (const [i, id] of targets) setCell(i, id);
+}
+function eraseAt(x, y, z) {
+  const L = S.level, i = cellIndex(L.dims, x, y, z);
+  if (!L.cells[i]) return;
+  if (!eraseBlockAt(i)) say('Locked: ' + lockReason(i) + '.', true);
+}
+function pickAt(x, y, z) {
+  const L = S.level, id = L.cells[cellIndex(L.dims, x, y, z)];
+  const inf = id && S.cat.idInfo.get(id);
+  if (inf && editablePl(inf.pl)) { selectPlaceable(inf.pl); setTool('paint'); say('Picked ' + inf.pl.name); }
+  else say(id ? 'That block cannot be placed from the palette.' : 'Empty cell.', true);
+}
+
+function applyTool(btn, x, z) {
+  const y = S.y;
+  const tool = btn === 2 ? 'erase' : S.tool;
+  if (tool === 'paint') paintAt(x, y, z); else if (tool === 'erase') eraseAt(x, y, z); else if (tool === 'pick') pickAt(x, y, z);
+  drawLayer();
+}
+
+function cellFromEvent(e) {
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / S.zoom), z = Math.floor((e.clientY - r.top) / S.zoom);
+  const [w, , d] = S.level.dims;
+  return (x >= 0 && z >= 0 && x < w && z < d) ? [x, z] : null;
+}
+$('wrap').addEventListener('contextmenu', (e) => e.preventDefault());
+$('wrap').addEventListener('mousedown', (e) => {
+  if (!S.level || e.button > 2) return;
+  const c = cellFromEvent(e); if (!c) return;
+  S.dragging = e.button === 2 ? 2 : 1; S.last = c.join();
+  beginStroke(); applyTool(S.dragging === 2 ? 2 : 0, c[0], c[1]);
+  if (S.tool === 'pick') { S.stroke = null; S.dragging = 0; }
+});
+window.addEventListener('mouseup', () => { if (S.dragging) { S.dragging = 0; if (S.stroke) commitStroke(); drawLayer(); } });
+$('wrap').addEventListener('mousemove', (e) => {
+  if (!S.level) return;
+  const c = cellFromEvent(e);
+  S.hover = c; drawOverlay();
+  if (!c) { $('status').textContent = ''; return; }
+  const [w, h] = S.level.dims, i = c[0] + w * (S.y + h * c[1]), id = S.level.cells[i];
+  $('status').textContent = `x=${c[0]}  y=${S.y}  z=${c[1]}   ${id ? S.cat.nameOf(id) + ' (id ' + id + ')' + (S.locked[i] ? '  🔒 ' + lockReason(i) : '') : '(empty)'}`;
+  if (S.dragging && S.last !== c.join() && S.stroke) { S.last = c.join(); applyTool(S.dragging === 2 ? 2 : 0, c[0], c[1]); }
+});
+$('wrap').addEventListener('mouseleave', () => { S.hover = null; drawOverlay(); });
+
+// ---------- undo / redo ----------
+function applySnapshot(snap) { const L = S.level; L.dims = snap.dims.slice(); L.cells = snap.cells.slice(); }
+function undo() {
+  const a = S.undo.pop(); if (!a) return;
+  if (a.kind === 'cells') for (const [i, o] of a.changes) S.level.cells[i] = o; else applySnapshot(a.before);
+  S.redo.push(a); afterHistory();
+}
+function redo() {
+  const a = S.redo.pop(); if (!a) return;
+  if (a.kind === 'cells') for (const [i, , n] of a.changes) S.level.cells[i] = n; else applySnapshot(a.after);
+  S.undo.push(a); afterHistory();
+}
+function afterHistory() {
+  const L = S.level;
+  S.y = Math.min(S.y, L.dims[1] - 1);
+  recomputeLocked();
+  if (S.cvDims !== L.dims.join()) { setupCanvases(); S.cvDims = L.dims.join(); }
+  syncDims(); drawLayer();
+  markModified(); updateButtons();
+}
+function updateButtons() { $('btnUndo').disabled = !S.undo.length; $('btnRedo').disabled = !S.redo.length; }
+
+// ---------- level properties ----------
+$('lvName').onchange = () => {
+  const v = $('lvName').value.trim();
+  if (!v || te.encode(v).length > 255) { say('Name must be 1–255 bytes.', true); $('lvName').value = S.level.name; return; }
+  S.level.name = v; markModified();
+};
+$('btnResize').onclick = () => {
+  const L = S.level, nd = [+$('dw').value, +$('dh').value, +$('dd').value];
+  if (nd.some((v) => !(Number.isInteger(v) && v >= 1))) { say('Sizes must be whole numbers ≥ 1.', true); syncDims(); return; }
+  if (nd.join() === L.dims.join()) return;
+  if (nd[0] > 400 || nd[1] > 40 || nd[2] > 200) { say('Limit: 400 × 40 × 200 (larger than any original level).', true); syncDims(); return; }
+  const mx = maxReferenced(L);
+  for (let k = 0; k < 3; k++) if (nd[k] <= mx[k]) { say(`Cannot shrink ${'xyz'[k]} below ${mx[k] + 1}: scripts refer to that area.`, true); syncDims(); return; }
+  const [w, h, d] = L.dims;
+  // pass 1: find blocks cut by the new bounds; refuse if any of them is locked (changes nothing)
+  const doomed = new Set();
+  for (let z = 0; z < d; z++) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (x < nd[0] && y < nd[1] && z < nd[2]) continue;
+    const i = x + w * (y + h * z);
+    if (!L.cells[i]) continue;
+    for (const j of blockCells(L, S.cat, i)) { if (S.locked[j]) { say('Cannot shrink: a locked block would be cut off.', true); syncDims(); return; } doomed.add(j); }
+  }
+  // pass 2: apply
+  const before = { dims: L.dims.slice(), cells: L.cells.slice() };
+  for (const j of doomed) L.cells[j] = 0;
+  const cells = new Uint16Array(nd[0] * nd[1] * nd[2]);
+  for (let z = 0; z < Math.min(d, nd[2]); z++) for (let y = 0; y < Math.min(h, nd[1]); y++) for (let x = 0; x < Math.min(w, nd[0]); x++)
+    cells[x + nd[0] * (y + nd[1] * z)] = L.cells[x + w * (y + h * z)];
+  L.dims = nd; L.cells = cells;
+  S.undo.push({ kind: 'snap', before, after: { dims: nd.slice(), cells: cells.slice() } }); S.redo = [];
+  S.y = Math.min(S.y, nd[1] - 1);
+  recomputeLocked(); setupCanvases(); syncDims(); drawLayer(); markModified(); updateButtons();
+  say(`Resized to ${nd.join(' × ')}` + (doomed.size ? ` (${doomed.size} cells removed).` : '.'));
+};
+$('btnRevert').onclick = () => {
+  const L = S.level, o = S.orig.get(L.index);
+  if (!confirm('Revert this level to its original state?')) return;
+  const before = { dims: L.dims.slice(), cells: L.cells.slice() };
+  L.name = o.name; L.dims = o.dims.slice(); L.cells = o.cells.slice();
+  S.undo.push({ kind: 'snap', before, after: { dims: L.dims.slice(), cells: L.cells.slice() } }); S.redo = [];
+  $('lvName').value = L.name; S.modified.delete(L.index);
+  recomputeLocked(); setupCanvases(); S.cvDims = L.dims.join(); S.y = Math.min(S.y, L.dims[1] - 1); syncDims(); drawLayer(); refreshLevelList(); schedulePreview(0); updateButtons();
+};
+
+// ---------- toolbar ----------
+function setTool(t) {
+  S.tool = t;
+  for (const b of document.querySelectorAll('[data-tool]')) b.classList.toggle('on', b.dataset.tool === t);
+  drawOverlay();
+}
+for (const b of document.querySelectorAll('[data-tool]')) b.onclick = () => setTool(b.dataset.tool);
+$('btnUndo').onclick = undo; $('btnRedo').onclick = redo;
+function setLayer(y) { y = Math.max(0, Math.min(S.level.dims[1] - 1, y)); S.y = y; drawLayer(); drawOverlay(); }
+$('layerUp').onclick = () => setLayer(S.y + 1); $('layerDown').onclick = () => setLayer(S.y - 1);
+function setZoom(z) { S.zoom = Math.max(4, Math.min(48, z)); setupCanvases(); drawLayer(); drawOverlay(); }
+$('zoomIn').onclick = () => setZoom(S.zoom + 4); $('zoomOut').onclick = () => setZoom(S.zoom - 4);
+$('chkGhost').onchange = () => { S.ghost = $('chkGhost').checked; drawLayer(); };
+$('chkScripts').onchange = () => { S.scripts = $('chkScripts').checked; drawLayer(); schedulePreview(0); };
+window.addEventListener('keydown', (e) => {
+  if (!S.level || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); }
+  else if (k === 'b') setTool('paint'); else if (k === 'e') setTool('erase'); else if (k === 'i') setTool('pick');
+  else if (k === ']' || k === 'pageup') setLayer(S.y + 1); else if (k === '[' || k === 'pagedown') setLayer(S.y - 1);
+  else if (k === '+' || k === '=') setZoom(S.zoom + 4); else if (k === '-') setZoom(S.zoom - 4);
+});
+window.addEventListener('beforeunload', (e) => { if (S.modified.size) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------- export / playtest ----------
+async function makeHtml() {
+  $('btnExport').disabled = $('btnPlay').disabled = true;
+  try { return await buildHtml(S.html, S.ctx); } finally { $('btnExport').disabled = $('btnPlay').disabled = false; }
+}
+$('btnExport').onclick = async () => {
+  try {
+    say('Building…');
+    const html = await makeHtml();
+    const blob = new Blob([html], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = S.fileName.replace(/\.html?$/i, '') + '_modified.html';
+    document.body.appendChild(a); a.click(); a.remove();
+    say(`Saved ${a.download} (${(blob.size / 1e6).toFixed(1)} MB). ${S.modified.size} level(s) changed.`);
+  } catch (e) { console.error(e); say('Export failed: ' + e.message, true); }
+};
+$('btnPlay').onclick = async () => {
+  try {
+    say('Building…');
+    const html = await makeHtml();
+    $('playFrame').srcdoc = html;
+    $('play').style.display = 'flex';
+    say('');
+  } catch (e) { console.error(e); say('Playtest failed: ' + e.message, true); }
+};
+$('btnClosePlay').onclick = () => { $('play').style.display = 'none'; $('playFrame').srcdoc = ''; };
+
+// ---------- file input / drag & drop ----------
+$('fileIn').onchange = (e) => { if (e.target.files[0]) openFile(e.target.files[0]); };
+$('btnOpen').onclick = () => $('fileIn').click();
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
+
+</script></body></html>
